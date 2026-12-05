@@ -571,7 +571,9 @@ function VNEngine(root,P,opt){
       if(bs!=='text'){b.style.background=hexA(TT.btnBg||'#000000',num(TT.btnOp,50)/100);b.style.borderColor=hexA(TT.btnFg||'#ffffff',.45)}b.style.color=TT.btnFg||'#fff';return b}
     tb(TT.start||'はじめから',function(){if(TT.fade!==false)fadeThrough(function(){start()},TT.fadeMs);else start()});
     if(prev||slots().some(Boolean))tb(TT.cont||'つづきから',function(){openSlots('load')});
-    if(TT.credit){var cr=el('div','vn-cr',ov);cr.textContent=TT.credit;cr.style.color=TT.crColor||TT.color||'#fff';cr.style.fontSize=(num(TT.crSize,15)/12.8)+'cqw'}
+    if(TT.credit){var cr=el('div','vn-cr',ov);cr.textContent=TT.credit;cr.style.color=TT.crColor||TT.color||'#fff';cr.style.fontSize=(num(TT.crSize,15)/12.8)+'cqw';
+      if(TT.crFree){cr.classList.add('vn-free');cr.setAttribute('data-drag','credit');cr.style.left=num(TT.crX,50)+'%';cr.style.top=num(TT.crY,95)+'%';cr.style.right='auto';cr.style.bottom='auto';cr.style.whiteSpace='pre'}
+      else{var cp=TT.crPos||'bc';if(cp[0]==='t'){cr.style.top='1.6cqw';cr.style.bottom='auto'}if(cp[1]==='l'){cr.style.left='3cqw';cr.style.right='auto';cr.style.textAlign='left'}else if(cp[1]==='r'){cr.style.right='3cqw';cr.style.left='auto';cr.style.textAlign='right'}}}
     if(!prev&&TT.bgm&&A(TT.bgm)){playBgm(TT.bgm,TT.bgmv==null?70:TT.bgmv);titleBgm=true}}
   function buildMenu(){menu.innerHTML='';if(mode==='preview'){menu.style.display='none';return}
     btnA=btn('オート',function(){auto=!auto;stopSkip();btnA.classList.toggle('on',auto);if(auto&&!typing&&box.style.display!=='none'){if(mid)autoT=setTimeout(adv,600);else done()}if(!auto)clearTimeout(autoT)},menu,' ');
@@ -625,7 +627,7 @@ function chara(col,mood){
   const mouth=mood==='smile'?`<path d="M170 405q30 30 60 0" stroke="#fff" stroke-width="12" fill="none" stroke-linecap="round"/>`:mood==='surprise'?`<circle cx="200" cy="420" r="16" fill="none" stroke="#fff" stroke-width="10"/>`:`<path d="M180 415h40" stroke="#fff" stroke-width="12" stroke-linecap="round"/>`;
   return svgURI(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="900" viewBox="0 0 400 900"><path d="M60 900V720Q60 570 200 570Q340 570 340 720V900Z" fill="${col}"/><circle cx="200" cy="370" r="150" fill="${col}"/><circle cx="150" cy="300" r="40" fill="#fff" opacity=".18"/>${eyes}${mouth}</svg>`)}
 const defSettings=()=>({font:'gothic',speed:40,dim:true,pz:false,pzc:'、',fadeMs:400,
-  title:{img:'',dim:20,show:true,text:'',sub:'',subSize:24,color:'#ffffff',size:64,font:'',vert:false,pos:'center',logo:'',logoH:35,btn:'pill',btnBg:'#000000',btnOp:50,btnFg:'#ffffff',btnSize:26,btnW:24,start:'はじめから',cont:'つづきから',bgm:'',bgmv:70,end:'― おわり ―',credit:'',crColor:'#ffffff',crSize:15,fade:true,fadeMs:1000,free:false,tx:50,ty:38,bx:50,by:72,layers:[]},
+  title:{img:'',dim:20,show:true,text:'',sub:'',subSize:24,color:'#ffffff',size:64,font:'',vert:false,pos:'center',logo:'',logoH:35,btn:'pill',btnBg:'#000000',btnOp:50,btnFg:'#ffffff',btnSize:26,btnW:24,start:'はじめから',cont:'つづきから',bgm:'',bgmv:70,end:'― おわり ―',credit:'',crColor:'#ffffff',crSize:15,crPos:'bc',crFree:false,crX:50,crY:95,fade:true,fadeMs:1000,free:false,tx:50,ty:38,bx:50,by:72,layers:[]},
   tb:{bg:'#15151d',op:80,fg:'#ffffff',nm:'#e0442f',nmFg:'#ffffff',nmOp:100,nmBd:false,nmBdC:'#ffffff',fs:28,h:26,r:14,bd:true,img:'',pos:'bottom',w:95,off:3.5}});
 const SAMPLE_COL={'ハル':'#e0703a','ミオ':'#4a63b8'},MOODS={'通常':'normal','笑顔':'smile','驚き':'surprise'};
 
@@ -932,8 +934,11 @@ function renderPanel(){const p=$('panel');if(!curId)return;
     <div class="sec">音・クレジット</div>
     <label class="fld"><span>タイトルBGM</span><select data-s="title.bgm">${opt('','なし',t.bgm)}${auds().map(a=>opt(a.id,a.name,t.bgm)).join('')}</select></label>
     ${t.bgm?rng('BGMの音量','title.bgmv',t.bgmv,0,100,'%'):(auds().length?'':'<p class="ex">BGMは「素材」タブで音声を追加すると選べます。</p>')}
-    <label class="fld"><span>クレジット（画面下に小さく表示・改行できます）</span><textarea rows="1" data-s="title.credit" placeholder="例：© 2026 サークル名">${esc(t.credit)}</textarea></label>
-    ${t.credit?`<div class="row2"><label class="fld"><span>クレジットの色</span><input type="color" data-s="title.crColor" value="${esc(t.crColor)}"></label>${rng('大きさ','title.crSize',t.crSize,8,40,'px')}</div>`:''}
+    <label class="fld"><span>クレジット（サークル名など・改行できます）</span><textarea rows="1" data-s="title.credit" placeholder="例：© 2026 サークル名">${esc(t.credit)}</textarea></label>
+    <div class="fld"><span>クレジットの配置</span></div><div class="posg" style="grid-template-columns:repeat(3,1fr)">${[['bl','左下'],['bc','中央下'],['br','右下']].map(([v,l])=>`<button data-crpos="${v}" class="${!(ADV()&&t.crFree)&&(t.crPos||'bc')===v?'on':''}">${l}</button>`).join('')}</div>
+    ${ADV()?`<label class="chk"><input type="checkbox" data-s="title.crFree"${t.crFree?' checked':''}>クレジットを座標で配置する <span class="advt">上級者</span></label>
+      ${t.crFree?`<div class="row2"><label class="fld"><span>クレジット X（%）</span><input type="number" step="0.5" data-s="title.crX" value="${t.crX}"></label><label class="fld"><span>クレジット Y（%）</span><input type="number" step="0.5" data-s="title.crY" value="${t.crY}"></label></div><p class="ex">プレビュー上でクレジットをドラッグしても動かせます。</p>`:''}`:''}
+    <div class="row2"><label class="fld"><span>クレジットの文字色</span><input type="color" data-s="title.crColor" value="${esc(t.crColor)}"></label>${rng('文字の大きさ','title.crSize',t.crSize,8,48,'px')}</div>
     <label class="fld"><span>エンディングで表示する文字</span><textarea rows="1" data-s="title.end">${esc(t.end)}</textarea></label>
     <button class="sm go" data-act="playTitle">タイトル画面から試しに遊ぶ</button>`}
   else{const S=P.settings,tb=S.tb;p.innerHTML=`<div class="sec">ゲーム全体</div>
@@ -1076,7 +1081,7 @@ let au=null;function listen(id){const a=AS(id);if(au){au.pause();const same=au._
 
 /* 左パネル入力 */
 function setPath(o,p,v){const k=p.split('.');while(k.length>1)o=o[k.shift()];o[k[0]]=v}
-const RERENDER=['title.logo','title.btn','title.bgm','title.free','title.fade','title.sub','title.credit','pz','tb.nmBd'];
+const RERENDER=['title.crFree','title.logo','title.btn','title.bgm','title.free','title.fade','title.sub','title.credit','pz','tb.nmBd'];
 $('panel').addEventListener('input',e=>{const t=e.target;if(t.type==='file')return;const v=val(t);
   if(t.dataset.u!=null){const o=t.parentElement.querySelector('output');if(o)o.textContent=v+t.dataset.u}
   if(t.dataset.s){mark();setPath(P.settings,t.dataset.s,v);if(t.dataset.s.startsWith('title.'))pvTitle=true;changed({panel:RERENDER.includes(t.dataset.s)&&t.tagName!=='TEXTAREA'})}
@@ -1113,7 +1118,7 @@ $('panel').addEventListener('click',async e=>{
     if(e.shiftKey&&anchorSc){const a=visOrder.indexOf(anchorSc),b=visOrder.indexOf(id);if(a>=0&&b>=0){visOrder.slice(Math.min(a,b),Math.max(a,b)+1).forEach(x=>selSc.add(x));renderPanel();return}}
     if(e.ctrlKey||e.metaKey){selSc.has(id)?selSc.delete(id):selSc.add(id);anchorSc=id;renderPanel();return}
     selSc.clear();anchorSc=id;openScene(id);return}
-  const tp=e.target.closest('[data-tpick],[data-tpos],[data-tbpos]');if(tp){mark();const t=P.settings.title;if(tp.dataset.tpick!=null){t.img=tp.dataset.tpick;pvTitle=true}else if(tp.dataset.tpos!=null){t.pos=tp.dataset.tpos;pvTitle=true}else P.settings.tb.pos=tp.dataset.tbpos;changed({panel:true});return}
+  const tp=e.target.closest('[data-tpick],[data-tpos],[data-tbpos],[data-crpos]');if(tp){mark();const t=P.settings.title;if(tp.dataset.crpos!=null){t.crPos=tp.dataset.crpos;t.crFree=false;pvTitle=true}else if(tp.dataset.tpick!=null){t.img=tp.dataset.tpick;pvTitle=true}else if(tp.dataset.tpos!=null){t.pos=tp.dataset.tpos;pvTitle=true}else P.settings.tb.pos=tp.dataset.tbpos;changed({panel:true});return}
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
   if(a==='toggleAs'){const AL=L.as;AL[id]=AL[id]===false;saveL();renderPanel();return}
   if(a==='toggleAllAs'){const AL=L.as,all=['bg','img','audio'].every(r=>AL[r]!==false);['bg','img','audio'].forEach(r=>AL[r]=!all);saveL();renderPanel();return}
@@ -1151,9 +1156,9 @@ $('panel').addEventListener('click',async e=>{
 $('stage').addEventListener('pointerdown',e=>{if(!(ADV()&&pvTitle&&tab==='title'))return;const t=e.target.closest('[data-drag]');if(!t)return;const TT=P.settings.title,k=t.getAttribute('data-drag');
   const L2=k.startsWith('L:')?TT.layers.find(x=>'L:'+x.id===k):null;if(k.startsWith('L:')&&!L2)return;
   e.preventDefault();const sr=$('stage').querySelector('.vn-stage').getBoundingClientRect();
-  const x0=k==='text'?TT.tx:k==='btns'?TT.bx:L2.x,y0=k==='text'?TT.ty:k==='btns'?TT.by:L2.y,sx=e.clientX,sy=e.clientY;let nx=x0,ny=y0;t.setPointerCapture(e.pointerId);
+  const x0=k==='text'?TT.tx:k==='btns'?TT.bx:k==='credit'?TT.crX:L2.x,y0=k==='text'?TT.ty:k==='btns'?TT.by:k==='credit'?TT.crY:L2.y,sx=e.clientX,sy=e.clientY;let nx=x0,ny=y0;t.setPointerCapture(e.pointerId);
   const mv=ev=>{nx=clamp(Math.round((Number(x0)+(ev.clientX-sx)/sr.width*100)*2)/2,-30,130);ny=clamp(Math.round((Number(y0)+(ev.clientY-sy)/sr.height*100)*2)/2,-30,130);t.style.left=nx+'%';t.style.top=ny+'%'};
-  const up=()=>{t.removeEventListener('pointermove',mv);t.removeEventListener('pointerup',up);if(nx===x0&&ny===y0)return;mark();if(k==='text'){TT.tx=nx;TT.ty=ny}else if(k==='btns'){TT.bx=nx;TT.by=ny}else{L2.x=nx;L2.y=ny}changed({panel:true})};
+  const up=()=>{t.removeEventListener('pointermove',mv);t.removeEventListener('pointerup',up);if(nx===x0&&ny===y0)return;mark();if(k==='text'){TT.tx=nx;TT.ty=ny}else if(k==='btns'){TT.bx=nx;TT.by=ny}else if(k==='credit'){TT.crX=nx;TT.crY=ny}else{L2.x=nx;L2.y=ny}changed({panel:true})};
   t.addEventListener('pointermove',mv);t.addEventListener('pointerup',up)});
 
 /* ---------- まとめて入力（上級者モード） ---------- */
