@@ -311,6 +311,8 @@ body.home .app{display:none}body:not(.home) #home{display:none}
 <style>
 .ih{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .ih .tag{font-size:14px}
+.pkq{margin-bottom:8px;min-height:34px!important;font-size:13px!important}
+.pick button[hidden]{display:none}
 .pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:6px;margin-bottom:12px}
 .pick button{padding:0;border:2px solid var(--ln);border-radius:8px;overflow:hidden;background:#000;aspect-ratio:16/10;position:relative}
 .pick button.on{border-color:var(--acc)}
@@ -853,7 +855,12 @@ const imgOpts=s=>opt('','（なし）',s)+imgs().map(a=>opt(a.id,a.name,s)).join
 const fontOpts=(s,first)=>(first?opt('',first,s):'')+Object.keys(FONTS).map(k=>opt(k,FONTS[k][0],s)).join('');
 const fdOpts=s=>P.folders.map(f=>opt(f.id,f.n,s)).join('')+opt('','未分類',s);
 const rng=(lab,path,v,min,max,unit='',step=1)=>`<label class="fld"><span>${lab}<output>${v}${unit}</output></span><input type="range" min="${min}" max="${max}" step="${step}" value="${v}" data-s="${path}" data-u="${unit}"></label>`;
-const pickGrid=(attr,selv,noneLabel)=>`<div class="pick"><button class="none${!selv?' on':''}" ${attr}="">${noneLabel}</button>${imgs().sort((a,b)=>(a.role!=='bg')-(b.role!=='bg')).map(a=>`<button class="${a.id===selv?'on':''}" ${attr}="${a.id}"><img src="${a.data}" alt=""><span>${esc(a.name)}</span></button>`).join('')}</div>`;
+let pickQ='',asQ='';
+const qhit=(name,qq)=>!qq||String(name).toLowerCase().includes(qq.trim().toLowerCase());
+const pickGrid=(attr,selv,noneLabel)=>{const list=imgs().sort((a,b)=>(a.role!=='bg')-(b.role!=='bg'));return (list.length>6?`<input class="inp pkq" type="search" placeholder="ファイル名で検索" value="${esc(pickQ)}" aria-label="画像をファイル名で検索">`:'')+
+  `<div class="pick"><button class="none${!selv?' on':''}" ${attr}="">${noneLabel}</button>${list.map(a=>`<button class="${a.id===selv?'on':''}" ${attr}="${a.id}" data-nm="${esc(a.name)}"${qhit(a.name,pickQ)||a.id===selv?'':' hidden'}><img src="${a.data}" alt=""><span>${esc(a.name)}</span></button>`).join('')}</div><p class="ex pkn" hidden>見つかりませんでした</p>`};
+function filterPick(inp){pickQ=inp.value;const g=inp.nextElementSibling;let n=0;g.querySelectorAll('button[data-nm]').forEach(b=>{const ok=qhit(b.dataset.nm,pickQ)||b.classList.contains('on');b.hidden=!ok;if(ok)n++});const m=g.nextElementSibling;if(m)m.hidden=!!n||!pickQ}
+document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('pkq'))filterPick(e.target)});
 let visOrder=[];
 function usesOf(fid){const r=[];P.scenes.forEach(s=>s.c.forEach((c,i)=>{if((c.t==='flag'||c.t==='if')&&c.k===fid)r.push({s:s.id,i,n:s.n})}));return r}
 function renderPanel(){const p=$('panel');if(!curId)return;
@@ -889,13 +896,13 @@ function renderPanel(){const p=$('panel');if(!curId)return;
       <label class="fld"><span>開始時の値</span>${f.ty==='bool'?`<select data-fl="${f.id}" data-k="v" data-n>${opt(0,'OFF',f.v)}${opt(1,'ON',f.v)}</select>`:`<input type="number" data-fl="${f.id}" data-k="v" value="${esc(f.v)}">`}</label></div>
       <label class="fld"><span>メモ</span><input type="text" data-fl="${f.id}" data-k="d" value="${esc(f.d||'')}" placeholder="何を記録するフラグか"></label>
       <div class="fld" style="margin:0"><span>使用箇所（${u.length}）<button class="sm dng" data-act="delFlag" data-id="${f.id}" style="min-height:26px">削除</button></span><div class="uses">${u.map(x=>`<button data-act="gotoLine" data-s="${x.s}" data-i="${x.i}">${esc(x.n)} ${x.i+1}行目</button>`).join('')||'<span style="font-size:12px">まだ使われていません</span>'}</div></div></div>`}).join('')}
-  else if(tab==='assets'){const AL=L.as||(L.as={bg:true,img:true,audio:true}),list=L.asView==='list';const sec=(role,lab,acc,hint)=>{const items=P.assets.filter(a=>a.role===role),o=AL[role]!==false;
-      return `<button class="sech" data-act="toggleAs" data-id="${role}" aria-expanded="${o}"><span class="car${o?' open':''}"></span><b>${lab}</b><span class="ct">${items.length}件</span></button>`+(o?`<div class="secb"><label class="drop" data-drop="${role}">クリックまたはドロップで追加<span>${hint}</span><input type="file" multiple accept="${acc}" hidden data-up="${role}"></label>`+
+  else if(tab==='assets'){const AL=L.as||(L.as={bg:true,img:true,audio:true}),list=L.asView==='list';const sec=(role,lab,acc,hint)=>{const all=P.assets.filter(a=>a.role===role),items=all.filter(a=>qhit(a.name,asQ)),o=AL[role]!==false||!!asQ.trim();
+      return `<button class="sech" data-act="toggleAs" data-id="${role}" aria-expanded="${o}"><span class="car${o?' open':''}"></span><b>${lab}</b><span class="ct">${asQ.trim()?items.length+' / ':''}${all.length}件</span></button>`+(o?`<div class="secb"><label class="drop" data-drop="${role}">クリックまたはドロップで追加<span>${hint}</span><input type="file" multiple accept="${acc}" hidden data-up="${role}"></label>`+
       (role==='audio'?items.map(a=>`<div class="aud"><button class="ibtn" data-act="listen" data-id="${a.id}" aria-label="試聴">▷</button><input type="text" data-as="${a.id}" value="${esc(a.name)}" aria-label="名前"><button class="ibtn" data-act="delAsset" data-id="${a.id}" aria-label="削除">✕</button></div>`).join('')
       :list?`<div class="alist">${items.map(a=>`<div class="ali"><span class="dt" style="background-image:url('${a.data}')"></span><input type="text" data-as="${a.id}" value="${esc(a.name)}" aria-label="名前"><button class="ibtn" data-act="delAsset" data-id="${a.id}" aria-label="削除">✕</button></div>`).join('')}</div>`
       :`<div class="grid">${items.map(a=>`<div class="th"><div class="im"><img src="${a.data}" alt=""></div><input type="text" data-as="${a.id}" value="${esc(a.name)}" aria-label="名前"><button class="x" data-act="delAsset" data-id="${a.id}" aria-label="削除">✕</button></div>`).join('')}</div>`)+'</div>':'')};
     const allO=['bg','img','audio'].every(r=>AL[r]!==false);
-    p.innerHTML=`<div class="ph"><b>素材</b><div><div class="seg2"><button data-act="asView" data-id="grid" class="${list?'':'on'}">画像で表示</button><button data-act="asView" data-id="list" class="${list?'on':''}">名前の一覧</button></div><button class="sm" data-act="toggleAllAs">${allO?'すべて閉じる':'すべて開く'}</button></div></div>`+sec('bg','背景画像','image/png,image/jpeg,image/webp,image/gif','PNG / JPEG（16:9 推奨）')+sec('img','立ち絵・その他の画像','image/png,image/jpeg,image/webp,image/gif','透過PNGがおすすめ')+sec('audio','BGM・効果音','audio/*','MP3 / OGG / WAV')+
+    p.innerHTML=`<div class="ph"><b>素材</b><div><div class="seg2"><button data-act="asView" data-id="grid" class="${list?'':'on'}">画像で表示</button><button data-act="asView" data-id="list" class="${list?'on':''}">名前の一覧</button></div><button class="sm" data-act="toggleAllAs">${allO?'すべて閉じる':'すべて開く'}</button></div></div><input class="inp search" type="search" data-f="asq" value="${esc(asQ)}" placeholder="素材をファイル名で検索">`+sec('bg','背景画像','image/png,image/jpeg,image/webp,image/gif','PNG / JPEG（16:9 推奨）')+sec('img','立ち絵・その他の画像','image/png,image/jpeg,image/webp,image/gif','透過PNGがおすすめ')+sec('audio','BGM・効果音','audio/*','MP3 / OGG / WAV')+
       '<p class="hint">書き出したゲームには、使用中の素材だけが入ります。</p>'}
   else if(tab==='title'){const t=P.settings.title,PL={upper:'上',center:'中央',lower:'下'};
     p.innerHTML=`<p class="hint" style="margin-top:0">ゲームを起動したときに最初に出る画面です。変更は中央の舞台ですぐ確認できます。</p>
@@ -1091,6 +1098,7 @@ $('panel').addEventListener('input',e=>{const t=e.target;if(t.type==='file')retu
   else if(t.dataset.fl){mark();const f=FL(t.dataset.fl);if(!f)return;f[t.dataset.k]=v;if(t.dataset.k==='ty'){f.v=0;P.scenes.forEach(s=>s.c.forEach(c=>{if(c.k===f.id&&v==='bool'){c.v=Number(c.v)?1:0;if(c.t==='flag')c.op='=';else c.cmp='=='}}));changed({panel:true,insp:true})}else changed({insp:t.dataset.k==='n'})}
   else if(t.dataset.as){const a=AS(t.dataset.as);if(a){a.name=v;changed()}}
   else if(t.dataset.fdn){mark();const f=FD(t.dataset.fdn);if(f){f.n=v;changed()}}
+  else if(t.dataset.f==='asq'){asQ=v;renderPanel();const i=document.querySelector('[data-f=asq]');i.focus();i.setSelectionRange(v.length,v.length)}
   else if(t.dataset.f==='q'){q=v;renderPanel();const i=document.querySelector('[data-f=q]');i.focus();i.setSelectionRange(v.length,v.length)}
   else if(t.dataset.f==='sname'){mark();scene().n=v;changed();const li=document.querySelector('.scl li.on .nm');if(li)li.textContent=v}
   else if(t.dataset.f==='sfolder'){moveScenes([curS],v);changed({panel:true})}
