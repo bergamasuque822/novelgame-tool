@@ -90,6 +90,7 @@ body.home .app{display:none}body:not(.home) #home{display:none}
 .pnew{border:1.5px dashed var(--ln);border-radius:14px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:240px;color:var(--mut);cursor:pointer;font-size:14px}
 .pnew b{font-size:30px;font-weight:400;line-height:1}
 .pnew:hover{border-color:var(--acc);color:var(--acc);background:var(--sel)}
+.hempty{display:flex;flex-direction:column;justify-content:center;gap:6px;padding:20px;color:var(--mut);font-size:13px;line-height:1.7}.hempty b{color:var(--ink);font-size:15px}
 .hnote{color:var(--mut);font-size:12px;margin-top:22px}
 </style>
 <section id="home">
@@ -715,7 +716,7 @@ async function renderHome(){let ms=await store.metas();const qq=$('hq').value.tr
   $('plist').innerHTML=`<button class="pnew" id="newP2"><b>＋</b>新しい作品を作る</button>`+ms.map(m=>`<article class="pc" data-pid="${esc(m.id)}"><button class="pth${m.thumb?'':' noimg'}" data-hact="open" style="${m.thumb?`background-image:url('${m.thumb}')`:''}" aria-label="${esc(m.title)}を開く"><span>${esc(m.title)}</span></button>
     <div class="pb"><small>${m.scenes}シーン・${m.chars}キャラ・${m.lines||0}行　更新：${fmtD(m.updated)}</small>
     <div class="pa"><button class="op" data-hact="open">編集する</button><button data-hact="dup">複製</button><button data-hact="json">JSONで保存</button><button data-hact="game">ゲーム書き出し</button><button class="dng" data-hact="del">削除</button></div></div></article>`).join('')+
-    (qq&&!ms.length?'<p class="hint">見つかりませんでした</p>':'')}
+    (qq&&!ms.length?'<p class="hint">見つかりませんでした</p>':'')+(!qq&&!ms.length?'<div class="hempty"><b>まだ作品がありません</b><span>「＋ 新しい作品」から、白紙かサンプルを選んで始められます。</span></div>':'')}
 async function askNew(){const v=await ask('新しい作品を作ります。どちらから始めますか？',[{l:'キャンセル',v:0},{l:'サンプルから',v:2},{l:'白紙から',v:1,go:1}]);if(!v)return;
   if(v===2)return newProject(sample(),true);
   const p={title:'新しい作品',scenes:[{id:uid(),n:'プロローグ',f:'',c:[]}],flags:[]};const id=await newProject(p,true);if(id)status('白紙の作品を作りました。まず「素材」から背景を追加しましょう')}
@@ -1258,7 +1259,7 @@ document.addEventListener('keydown',e=>{
 
 (async()=>{await store.open();const ms=await store.metas();
   if(!ms.length){let old=null;try{old=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
-    if(old&&old.scenes){if(await newProject(old,false))try{localStorage.removeItem(KEY)}catch(e){}}else await newProject(sample(),false)}
+    if(old&&old.scenes){if(await newProject(old,false))try{localStorage.removeItem(KEY)}catch(e){}}}
   if(store.mode!=='idb')$('hnote').textContent='このブラウザでは大きな保存領域が使えないため、画像が多い作品は保存しきれないことがあります。こまめに「JSONで保存」でバックアップしてください。';
   renderHome()})();
 }
