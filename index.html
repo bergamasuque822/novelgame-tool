@@ -100,7 +100,7 @@ body.home .app{display:none}body:not(.home) #home{display:none}
     </div>
     <div class="hbar"><input class="inp" type="search" id="hq" placeholder="作品を検索"><select class="inp" id="hsort" aria-label="並び順"><option value="u">更新が新しい順</option><option value="n">名前順</option><option value="c">作成順</option></select></div>
     <div class="pg" id="plist"></div>
-    <p class="hnote" id="hnote">作品はこのブラウザの中に保存されます。別のパソコンへ移すときやバックアップには「JSONで保存」を使ってください。JSONや書き出したゲームのHTMLは、この画面にドラッグ＆ドロップしても読み込めます。</p>
+    <p class="hnote" id="hnote">作品はこのブラウザの中にだけ保存され、どこにもアップロードされません。別のパソコンへ移すときやバックアップには「JSONで保存」を使ってください（JSONや「自分用」の書き出しには素材がそのまま入るので、公開・配布はしないでください）。JSONや書き出したゲームのHTMLは、この画面にドラッグ＆ドロップしても読み込めます。</p>
   </div>
 </section>
 
@@ -216,7 +216,7 @@ body.home .app{display:none}body:not(.home) #home{display:none}
 .alist{display:grid;gap:2px}.ali{display:flex;align-items:center;gap:6px;padding:2px 4px;border-radius:6px}.ali:hover{background:var(--hov)}
 .ali .dt{width:22px;height:22px;border-radius:4px;flex:none;background:var(--bg) center/contain no-repeat;border:1px solid var(--ln)}
 .ali input{flex:1;border:0;background:transparent;padding:4px;font-size:13px}.ali .ibtn{width:26px;height:26px;opacity:.5}.ali:hover .ibtn{opacity:1}
-.nmchip rt{font-size:.6em}.sum .who rt{font-size:.55em;color:var(--mut)}
+.nmchip ruby{display:inline-flex;flex-direction:column-reverse;align-items:center;line-height:1.1;vertical-align:middle}.nmchip rt{display:block;font-size:.6em;line-height:1.1}.sum .who rt{font-size:.55em;color:var(--mut)}
 .nmchip{display:inline-block;padding:1px 10px;border-radius:99px;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .card.lay{padding:10px;background:var(--bg)}
 #stage.dragok [data-drag]{cursor:move}#stage.dragok [data-drag]:hover{outline:2px dashed rgba(255,255,255,.8);outline-offset:4px}
@@ -392,7 +392,8 @@ function VNEngine(root,P,opt){
   '.vn-ch{position:absolute;bottom:0;width:auto;max-width:none;transform-origin:50% 100%;transform:translateX(-50%)}'+
   '.vn-box{position:absolute;z-index:5;box-sizing:border-box;padding:2.6cqw 3.2cqw 2.2cqw;transition:opacity .2s}'+
   '.vn-name{position:absolute;top:0;left:2.6cqw;transform:translateY(-58%);padding:.2em 1.1em;border-radius:99px;font-weight:700;font-size:.82em;color:#fff;white-space:nowrap;box-shadow:0 .3cqw 1cqw rgba(0,0,0,.25)}'+
-  '.vn-text{white-space:pre-wrap;overflow-wrap:anywhere}.vn-text rt,.vn-log rt,.vn-name rt{font-size:.5em}'+
+  '.vn-text{white-space:pre-wrap;overflow-wrap:anywhere}.vn-text rt,.vn-log rt{font-size:.5em}'+
+  '.vn-name{display:flex;align-items:center;justify-content:center;line-height:1.25}.vn-name ruby{display:inline-flex;flex-direction:column-reverse;align-items:center;line-height:1.1;ruby-position:over}.vn-name rt{display:block;font-size:.5em;line-height:1.1;text-align:center}'+
   '.vn-next{position:absolute;right:2.2cqw;bottom:1.6cqw;width:0;height:0;border-left:.7cqw solid transparent;border-right:.7cqw solid transparent;border-top:.9cqw solid currentColor;animation:vnb 1s ease-in-out infinite}'+
   '.vn-next.vn-mid{border-top-width:.7cqw;opacity:.75}'+
   '@keyframes vnb{50%{transform:translateY(.5cqw);opacity:.5}}'+
@@ -458,11 +459,11 @@ function VNEngine(root,P,opt){
     s+=pos==='top'?'top:'+(off+7)+'%;':pos==='center'?'top:50%;transform:translateY(-50%);':'bottom:'+off+'%;';
     var fi=TB.img&&A(TB.img);s+=fi?'background:url("'+fi+'") center/100% 100% no-repeat;':'background:'+hexA(TB.bg,num(TB.op,80)/100)+';';
     if(TB.bd&&!fi)s+='border:.16cqw solid '+hexA(TB.fg,.3)+';';box.style.cssText=s})();
-  var st,cur={s:'',i:0},typing=null,units=[],stops=[],seg=0,shown=0,mid=false,full='',auto=false,skip=false,autoT=null,waitT=null,fadeT=null,busy=false,ended=false,logs=[],inst=false,imgs={},ims={},btnA=null,btnS=null,titleBgm=false;
+  var chOut={},st,cur={s:'',i:0},typing=null,units=[],stops=[],seg=0,shown=0,mid=false,full='',auto=false,skip=false,autoT=null,waitT=null,fadeT=null,busy=false,ended=false,logs=[],inst=false,imgs={},ims={},btnA=null,btnS=null,titleBgm=false;
   var bgm=new Audio();bgm.loop=true;var bgmId='';
   var KEY='vn-slots:'+(P.title||'game');
   function initFlags(){var f={};(P.flags||[]).forEach(function(x){f[x.id]=Number(x.v)||0});return f}
-  function reset(){st={s:'',i:0,f:initFlags(),bg:'',bgT:{},ch:{},im:{},bgm:'',bgmv:80};logs=[];ended=false;busy=false;mid=false;clearTimeout(autoT);clearTimeout(waitT);clearTimeout(fadeT);clearInterval(typing);typing=null;
+  function reset(){st={s:'',i:0,f:initFlags(),bg:'',bgT:{},ch:{},im:{},bgm:'',bgmv:80};chOut={};logs=[];ended=false;busy=false;mid=false;clearTimeout(autoT);clearTimeout(waitT);clearTimeout(fadeT);clearInterval(typing);typing=null;
     chl.innerHTML='';imB.innerHTML='';imF.innerHTML='';imgs={};ims={};bgs.forEach(function(b,i){b.style.transition='none';b.style.backgroundImage='none';b.style.transform='none';b.style.opacity=i?0:1;b.style.zIndex=i?1:0});bgi=0;void stage.offsetWidth;bgs.forEach(function(b){b.style.transition=''});
     box.style.display='none';chs.style.display='none';chs.innerHTML='';logv.style.display='none';sl.style.display='none'}
   function bgT(c){c=c||{};return {sc:num(c.sc,100),ox:num(c.ox,50),oy:num(c.oy,50)}}
@@ -476,13 +477,13 @@ function VNEngine(root,P,opt){
     fadeT=setTimeout(function(){now.style.opacity=0},ms+50)}
   function applyShow(c){var ch=CH(c.c);if(!ch||!ch.sp.length)return;var pv=st.ch[c.c];
     var g=function(k,d){return c[k]!=null&&c[k]!==''?c[k]:(pv&&pv[k]!=null?pv[k]:d)};
-    st.ch[c.c]={e:c.e||(pv&&pv.e)||ch.sp[0].id,p:c.p||(pv&&pv.p)||ch.pos||'center',sc:g('sc',100),rot:g('rot',0),dur:c.t==='show'&&c.dur!=null&&c.dur!==''?c.dur:null,ease:c.t==='show'&&c.ease?c.ease:(pv&&pv.ease)||'ease'}}
+    st.ch[c.c]={fi:c.t!=='show'?null:c.fx==='none'?0:(c.fi!=null&&c.fi!==''?c.fi:null),e:c.e||(pv&&pv.e)||ch.sp[0].id,p:c.p||(pv&&pv.p)||ch.pos||'center',sc:g('sc',100),rot:g('rot',0),dur:c.t==='show'&&c.dur!=null&&c.dur!==''?c.dur:null,ease:c.t==='show'&&c.ease?c.ease:(pv&&pv.ease)||'ease'}}
   function drawChars(spk){var fd=FD();
-    Object.keys(imgs).forEach(function(id){if(!st.ch[id]){var im=imgs[id];delete imgs[id];if(inst||skip||!fd)im.remove();else{im.style.opacity=0;setTimeout(function(){im.remove()},fd+50)}}});
+    Object.keys(imgs).forEach(function(id){if(!st.ch[id]){var im=imgs[id],od=num(chOut[id],fd);delete imgs[id];delete chOut[id];if(inst||skip||!od)im.remove();else{im.style.transition='opacity '+od+'ms ease';im.style.opacity=0;setTimeout(function(){im.remove()},od+50)}}});
     Object.keys(st.ch).forEach(function(id){var c=CH(id);if(!c)return;var o=st.ch[id];var sp=c.sp.find(function(s){return s.id===o.e})||c.sp[0];var src=sp?A(sp.a):'';
-      var d=inst||skip?0:num(o.dur,fd),ez=EASE[o.ease]||'ease',tf='translateX(-50%) scale('+(num(o.sc,100)/100)+') rotate('+num(o.rot,0)+'deg)';
-      var im=imgs[id];if(!im){im=el('img','vn-ch',chl);im.alt='';imgs[id]=im;im.style.transition='none';im.style.left=(POS[o.p]||50)+'%';im.style.transform=tf;im.style.opacity=(inst||skip||!fd)?1:0;void im.offsetWidth}
-      im.style.transition=(inst||skip)?'none':'opacity '+fd+'ms ease,left '+d+'ms '+ez+',transform '+d+'ms '+ez+',filter .3s ease';
+      var fi=num(o.fi,fd),d=inst||skip?0:num(o.dur,fd),ez=EASE[o.ease]||'ease',tf='translateX(-50%) scale('+(num(o.sc,100)/100)+') rotate('+num(o.rot,0)+'deg)';
+      var im=imgs[id];if(!im){im=el('img','vn-ch',chl);im.alt='';imgs[id]=im;im.style.transition='none';im.style.left=(POS[o.p]||50)+'%';im.style.transform=tf;im.style.opacity=(inst||skip||!fi)?1:0;void im.offsetWidth}
+      im.style.transition=(inst||skip)?'none':'opacity '+fi+'ms ease,left '+d+'ms '+ez+',transform '+d+'ms '+ez+',filter .3s ease';
       if(src){if(im.getAttribute('src')!==src)im.src=src;im.style.visibility=''}else im.style.visibility='hidden';
       im.style.left=(POS[o.p]||50)+'%';im.style.height=(c.sc||90)+'%';im.style.transform=tf;im.style.zIndex=spk===id?2:1;im.style.opacity=1;
       im.style.filter=S.dim&&spk&&spk!==id?'brightness(.55)':''})}
@@ -524,14 +525,14 @@ function VNEngine(root,P,opt){
       switch(c.t){
         case 'bg':setBg(c.a,c.fx,c.ms,c);if(c.wait&&!skip&&c.sc!=null&&c.sc!==''&&num(c.dur,0)>0){busy=true;waitT=setTimeout(function(){busy=false;step()},num(c.dur,0));return}break;
         case 'show':applyShow(c);drawChars('');break;
-        case 'hide':if(!c.c)st.ch={};else delete st.ch[c.c];drawChars('');break;
+        case 'hide':(c.c?[c.c]:Object.keys(st.ch)).forEach(function(id){chOut[id]=c.fx==='none'?0:c.fo});if(!c.c)st.ch={};else delete st.ch[c.c];drawChars('');break;
         case 'img':setImg(c);drawImgs();if(c.wait&&!skip&&num(c.dur,0)>0){busy=true;waitT=setTimeout(function(){busy=false;step()},num(c.dur,0));return}break;
         case 'imgoff':offImg(c);drawImgs();break;
         case 'bgm':playBgm(c.a,c.v);break;
         case 'se':playSe(c.a,c.v);break;
         case 'flag':setFlag(c);break;
         case 'if':if(test(c)&&SC(c.s))go(c.s,c.l);break;
-        case 'jump':if(SC(c.s)){go(c.s,c.l);break}finish();return;
+        case 'jump':if(c.clr){Object.keys(st.ch).forEach(function(id){chOut[id]=c.fo});st.ch={};drawChars('');offImg({k:'',dur:c.fo});drawImgs()}if(SC(c.s)){go(c.s,c.l);break}finish();return;
         case 'wait':if(skip)break;busy=true;waitT=setTimeout(function(){busy=false;step()},Number(c.ms)||1000);return;
         case 'say':say(c);return;
         case 'choice':choice(c);return;
@@ -592,7 +593,11 @@ function VNEngine(root,P,opt){
   if(mode!=='preview')window.addEventListener('keydown',key);
   function start(sid,lb){if(titleBgm){bgm.pause();bgmId='';titleBgm=false}inst=false;root.classList.remove('vn-inst');reset();ov.style.display='none';buildMenu();menu.style.display=mode==='preview'?'none':'';
     var s=sid&&SC(sid)?sid:(SC(P.start)?P.start:(P.scenes[0]&&P.scenes[0].id));go(s,lb);step()}
-  function jump(sid,lb){if(!SC(sid))return;clearTimeout(autoT);clearTimeout(waitT);clearInterval(typing);typing=null;busy=false;ended=false;mid=false;ov.style.display='none';chs.style.display='none';sl.style.display='none';logv.style.display='none';menu.style.display='';go(sid,lb);step();msg('ジャンプしました')}
+  function vis(c){if(c.t==='bg')setBg(c.a,'none',0,c);else if((c.t==='show'||c.t==='say')&&c.c)applyShow(c);else if(c.t==='hide'){if(!c.c)st.ch={};else delete st.ch[c.c]}else if(c.t==='img')setImg(c);else if(c.t==='imgoff')offImg(c)}
+  function jump(sid,lb,inh){if(!SC(sid))return;var f=st?st.f:initFlags(),keepBgm=st&&st.bgm,bv=st&&st.bgmv;var wasInst=inst;inst=true;reset();st.f=f;st.bgm=keepBgm||'';st.bgmv=bv;
+    if(inh){setBg(inh.bg,'none',0,inh.bgT||{});st.ch=JSON.parse(JSON.stringify(inh.ch||{}))}
+    var s=SC(sid),k=0;if(lb){k=s.c.findIndex(function(c){return c.t==='label'&&c.id===lb});k=k<0?0:k+1}for(var i=0;i<k;i++)vis(s.c[i]);
+    drawChars('');drawImgs();inst=wasInst;ended=false;mid=false;ov.style.display='none';menu.style.display='';go(sid,lb);step();msg('ジャンプしました')}
   function seek(sid,idx,inh){inst=true;root.classList.add('vn-inst');reset();menu.style.display='none';ov.style.display='none';
     if(inh){setBg(inh.bg,'none');st.ch=JSON.parse(JSON.stringify(inh.ch||{}))}
     var s=SC(sid);if(!s){drawChars('');return}
@@ -721,11 +726,11 @@ $('plist').addEventListener('click',async e=>{if(e.target.closest('#newP2'))retu
   const d=await store.get('proj',id);if(!d)return status('作品を読み込めませんでした');
   if(a==='dup'){const c=JSON.parse(JSON.stringify(d));c.title=(c.title||'無題の作品')+'（コピー）';if(await newProject(c,false)){renderHome();status('作品を複製しました')}}
   else if(a==='json')saveFile(fname(d.title)+'.json',JSON.stringify(d),'application/json');
-  else if(a==='game')saveFile(fname(d.title)+'.html',buildGame(normalize(d)),'text/html');
+  else if(a==='game')exportFlow(normalize(d));
   else if(a==='del'){if(!await ask(`作品「${d.title||'無題の作品'}」を削除しますか？\nこの操作は元に戻せません。必要なら先に「JSONで保存」でバックアップしてください。`))return;await store.del('proj',id);await store.del('meta',id);renderHome();status('作品を削除しました')}});
-function parseImport(text){text=String(text).trim();if(text.startsWith('{'))return JSON.parse(text);const m=text.match(/var P=(\{[\s\S]*?\});\s*\nVNEngine\(/);if(m)return JSON.parse(m[1]);throw new Error('format')}
+function parseImport(text){text=String(text).trim();if(text.startsWith('{'))return JSON.parse(text);if(text.includes('novel-maker-protected')||/\bnmDec\(/.test(text)){const e=new Error('protected');e.prot=1;throw e}const m=text.match(/var P=(\{[\s\S]*?\});\s*\nVNEngine\(/);if(m)return JSON.parse(m[1]);throw new Error('format')}
 async function importFile(f){if(!f)return;try{const tx=await f.text(),o=parseImport(tx);if(!o||!Array.isArray(o.scenes))throw 0;const html=!tx.trim().startsWith('{');
-  if(!o.title)o.title=f.name.replace(/\.[^.]+$/,'');await newProject(o,true);status(html?'書き出したゲームから作品を復元しました（ゲームで使われていない素材は含まれません）':'作品を読み込みました')}catch(x){status('読み込めませんでした。JSONで保存したファイルか、このツールで書き出したHTMLを選んでください')}}
+  if(!o.title)o.title=f.name.replace(/\.[^.]+$/,'');await newProject(o,true);status(html?'書き出したゲームから作品を復元しました（ゲームで使われていない素材は含まれません）':'作品を読み込みました')}catch(x){if(x&&x.prot)return status('配布用に書き出したファイルは、素材保護のため読み込めません。「JSONで保存」したファイルか「自分用」の書き出しを使ってください');status('読み込めませんでした。JSONで保存したファイルか、このツールで書き出したHTMLを選んでください')}}
 $('impP').onchange=e=>{const f=e.target.files[0];e.target.value='';importFile(f)};
 $('home').addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files')){e.preventDefault();$('home').classList.add('over')}});
 $('home').addEventListener('dragleave',e=>{if(e.target===$('home'))$('home').classList.remove('over')});
@@ -782,12 +787,12 @@ const POSL={'':'そのまま',left:'左',center:'中央',right:'右'};
 const CMPL={'>=':'以上','<=':'以下','==':'と等しい','!=':'と違う','>':'より大きい','<':'より小さい'};
 function newCmd(t){const c0=P.characters[0],f0=P.flags[0];switch(t){
   case 'say':{const p=scene().c.slice(0,sel+1).reverse().find(c=>c.t==='say');return {t,c:p?p.c:'',e:p?p.e:'',p:'',x:'',pz:''}}
-  case 'show':return {t,c:c0?c0.id:'',e:c0&&c0.sp[0]?c0.sp[0].id:'',p:'center'};
-  case 'hide':return {t,c:''};case 'bg':return {t,a:(P.assets.find(a=>a.role==='bg')||{}).id||'',fx:'fade',ms:700};
+  case 'show':return {t,c:c0?c0.id:'',e:c0&&c0.sp[0]?c0.sp[0].id:'',p:'center',fx:'fade',fi:700};
+  case 'hide':return {t,c:'',fx:'fade',fo:700};case 'bg':return {t,a:(P.assets.find(a=>a.role==='bg')||{}).id||'',fx:'fade',ms:700};
   case 'img':{const prev=scene().c.slice(0,sel+1).reverse().find(c=>c.t==='img');return prev?{...prev}:{t,k:'画像1',a:(P.assets.find(a=>a.role==='img')||{}).id||'',x:50,y:45,w:30,sc:100,rot:0,op:100,dur:500,ease:'ease',front:true,wait:false}}
   case 'imgoff':{const prev=scene().c.slice(0,sel+1).reverse().find(c=>c.t==='img');return {t,k:prev?prev.k:'',dur:400}}
   case 'bgm':return {t,a:(P.assets.find(a=>a.role==='audio')||{}).id||'',v:70};case 'se':return {t,a:'',v:80};
-  case 'choice':return {t,o:[{x:'選択肢A',s:'',l:''},{x:'選択肢B',s:'',l:''}]};case 'jump':return {t,s:'',l:''};
+  case 'choice':return {t,o:[{x:'選択肢A',s:'',l:''},{x:'選択肢B',s:'',l:''}]};case 'jump':return {t,s:'',l:'',clr:true,fo:400};
   case 'label':return {t,id:uid(),n:`ラベル${scene().c.filter(c=>c.t==='label').length+1}`};
   case 'if':return {t,k:f0?f0.id:'',cmp:f0&&f0.ty==='bool'?'==':'>=',v:1,s:'',l:''};case 'flag':return {t,k:f0?f0.id:'',op:f0&&f0.ty==='bool'?'=':'+',v:1};case 'wait':return {t,ms:1000};default:return {t:'end'}}}
 const tgtName=(s,l)=>{const S=SC(s);return S?S.n+(l&&lblName(s,l)?' ◆'+lblName(s,l):''):'（未設定）'};
@@ -799,15 +804,15 @@ const nameHTML=c=>c.n?(c.ruby?`<ruby>${esc(c.n)}<rt>${esc(c.ruby)}</rt></ruby>`:
 const plain=s=>String(s||'').replace(/[｜|]([^｜|《\n]+)《[^》\n]+》/g,'$1').replace(/([一-鿿㐀-䶿々〆ヵヶ]+)《[^》\n]+》/g,'$1');
 function summary(c){const ch=CH(c.c);switch(c.t){
   case 'say':{const sp=spOf(ch,c.e),im=sp&&AS(sp.a);return (ch&&im?`<span class="ava" style="background-image:url('${im.data}')"></span>`:'')+`<span class="who" style="color:${ch?esc(ch.col):'var(--mut)'}">${ch?nameHTML(ch):'ナレーション'}</span><span class="t">${c.x?rubyHTML(c.x):'<i style="color:var(--mut)">（セリフ未入力）</i>'}</span>${c.pz==='on'||(c.pz!=='off'&&P.settings.pz&&/[、]/.test(c.x||''))?'<span class="mini">読点で停止</span>':''}`}
-  case 'show':{const sp=spOf(ch,c.e);return `<span class="t">${ch?esc(ch.n):'（キャラ未設定）'}を${POSL[c.p||'']}に表示${sp?'（'+esc(sp.l)+'）':''}${c.sc!=null&&c.sc!==''&&Number(c.sc)!==100?`・${c.sc}%`:''}${Number(c.rot)?`・${c.rot}°`:''}</span>`}
-  case 'hide':return `<span class="t">${ch?esc(ch.n):'全員'}を退場</span>`;
+  case 'show':{const sp=spOf(ch,c.e);return `<span class="t">${ch?esc(ch.n):'（キャラ未設定）'}を${POSL[c.p||'']}に表示${sp?'（'+esc(sp.l)+'）':''}${c.sc!=null&&c.sc!==''&&Number(c.sc)!==100?`・${c.sc}%`:''}${Number(c.rot)?`・${c.rot}°`:''}${c.fx==='none'?'・すぐに表示':`・フェード ${(c.fi??P.settings.fadeMs??400)/1000}秒`}</span>`}
+  case 'hide':return `<span class="t">${ch?esc(ch.n):'全員'}を退場${c.fx==='none'?'・すぐに消す':`・フェード ${(c.fo??P.settings.fadeMs??400)/1000}秒`}</span>`;
   case 'bg':{const a=AS(c.a);return `<span class="bgt" style="${a?`background-image:url('${a.data}')`:''}"></span><span class="t">${a?esc(a.name):'なし（黒）'}${c.fx==='none'?'・すぐに切り替え':`・フェード ${((c.ms??700)/1000)}秒`}${c.sc!=null&&c.sc!==''&&Number(c.sc)!==100?`・拡大 ${c.sc}%`:''}${c.sc!=null&&c.sc!==''&&Number(c.dur)?`（${c.dur/1000}秒でズーム）`:''}</span>`}
   case 'img':{const a=AS(c.a);return `<span class="bgt" style="background-color:transparent;${a?`background-image:url('${a.data}');background-size:contain;background-repeat:no-repeat;background-position:center`:''}"></span><span class="t">「${esc(c.k)}」${a?esc(a.name):'（画像未設定）'}・X ${c.x}・Y ${c.y}・${c.sc}%${Number(c.rot)?`・${c.rot}°`:''}${Number(c.dur)?`・${c.dur/1000}秒（${EASEL[c.ease]||''}）`:''}${c.wait?'・完了まで待つ':''}</span>`}
   case 'imgoff':return `<span class="t">${c.k?'「'+esc(c.k)+'」':'すべての画像'}を消す${Number(c.dur)?`・${c.dur/1000}秒`:''}</span>`;
   case 'bgm':{const a=AS(c.a);return `<span class="t">${a?'「'+esc(a.name)+'」を再生':'BGMを止める'}</span>`}
   case 'se':{const a=AS(c.a);return `<span class="t">${a?'「'+esc(a.name)+'」':'（未設定）'}</span>`}
   case 'choice':return (c.o||[]).map(o=>`<span class="ch1"><span class="t">${esc(o.x)}</span>${goBtn(o.s,o.l)}</span>`).join('');
-  case 'jump':return goBtn(c.s,c.l);
+  case 'jump':return goBtn(c.s,c.l)+(c.clr?'<span class="mini">立ち絵を消す</span>':'');
   case 'label':return `<span class="t" style="font-weight:700;color:var(--tl)">◆ ${esc(c.n)}</span>`;
   case 'if':{const f=FL(c.k);const cond=f&&f.ty==='bool'?`${esc(f.n)} が ${Number(c.v)?'ON':'OFF'}`:`${esc(flN(c.k))} ${esc(c.v)} ${CMPL[c.cmp]||''}`;return `<span class="t">もし ${cond} なら</span>${goBtn(c.s,c.l)}`}
   case 'flag':{const f=FL(c.k);return `<span class="t">${f&&f.ty==='bool'?`${esc(f.n)} を ${Number(c.v)?'ON':'OFF'} にする`:`${esc(flN(c.k))} ${c.op==='='?'を '+esc(c.v)+' にする':(c.op==='-'?'から ':'に ')+esc(c.v)+(c.op==='-'?' 引く':' 足す')}`}</span>`}
@@ -994,10 +999,10 @@ function renderInsp(){const c=cmd(),el=$('insp');if(!curId)return;
       `<div class="fld"><span>セリフ<button class="sm" data-act="ruby" style="min-height:26px" title="文字を選んでから押すと、ふりがなを付けられます">ふりがな</button></span><textarea rows="1" data-k="x" placeholder="ここにセリフや地の文を入力">${esc(c.x)}</textarea></div>
       ${ADV()?`<label class="fld"><span>読点での一時停止 <span class="advt">上級者</span></span><select data-k="pz">${opt('',`全体の設定に従う（いまは${P.settings.pz?'止める':'止めない'}）`,c.pz)}${opt('on','このセリフは止める',c.pz)}${opt('off','このセリフは止めない',c.pz)}</select></label>`:''}
       <p class="ex">改行はそのまま表示されます。ふりがなは「｜漢字《かんじ》」と書いても付けられます。</p>`;break;
-    case 'show':h+=`<label class="fld"><span>キャラ</span><select data-k="c">${chOpts(c.c,'（選択）')}</select></label>`+(ch?`<label class="fld"><span>表情</span><select data-k="e">${spOpts(ch,c.e)}</select></label>`:'')+`<div class="fld"><span>位置</span></div>${posG(c.p,false)}`+
+    case 'show':h+=`<label class="fld"><span>キャラ</span><select data-k="c">${chOpts(c.c,'（選択）')}</select></label>`+(ch?`<label class="fld"><span>表情</span><select data-k="e">${spOpts(ch,c.e)}</select></label>`:'')+`<div class="fld"><span>位置</span></div>${posG(c.p,false)}<label class="fld"><span>表示のしかた</span><select data-k="fx">${opt('fade','フェード',c.fx||'fade')}${opt('none','すぐに表示',c.fx)}</select></label>${c.fx!=='none'?rngK('フェードの時間','fi',c.fi??P.settings.fadeMs??400,100,5000,'ms',100):''}<p class="ex">すでに表示中のキャラには、表情や位置の変更だけが反映されます。</p>`+
       (ADV()?`<div class="sec">動き <span class="advt">上級者</span></div><div class="row2">${rngK('拡大率','sc',c.sc??100,10,300,'%')}${rngK('回転','rot',c.rot??0,-180,180,'°')}</div>
       <div class="row2">${rngK('かかる時間','dur',c.dur??P.settings.fadeMs,0,4000,'ms',50)}<label class="fld"><span>動き方</span><select data-k="ease">${easeOpts(c.ease)}</select></label></div><p class="ex">すでに表示中のキャラに使うと、位置・大きさ・回転がこの時間で変化します。</p>`:'');break;
-    case 'hide':h+=`<label class="fld"><span>退場するキャラ</span><select data-k="c">${chOpts(c.c,'全員')}</select></label>`;break;
+    case 'hide':h+=`<label class="fld"><span>退場するキャラ</span><select data-k="c">${chOpts(c.c,'全員')}</select></label><label class="fld"><span>消え方</span><select data-k="fx">${opt('fade','フェード',c.fx||'fade')}${opt('none','すぐに消す',c.fx)}</select></label>${c.fx!=='none'?rngK('フェードの時間','fo',c.fo??P.settings.fadeMs??400,100,5000,'ms',100):''}`;break;
     case 'bg':h+=`<div class="fld"><span>背景を選ぶ</span></div>${pickGrid('data-pick',c.a,'なし（黒）')}
       <label class="fld"><span>切り替え方</span><select data-k="fx">${opt('fade','フェード',c.fx)}${opt('none','すぐに切り替え',c.fx)}</select></label>${c.fx!=='none'?rngK('フェードの時間','ms',c.ms??700,100,5000,'ms',100):''}`+
       (ADV()?`<div class="sec">拡大・縮小 <span class="advt">上級者</span></div>${rngK('拡大率','sc',c.sc??100,50,400,'%')}
@@ -1018,7 +1023,7 @@ function renderInsp(){const c=cmd(),el=$('insp');if(!curId)return;
     case 'imgoff':h+=`<label class="fld"><span>消す画像</span><select data-k="k">${opt('','すべての画像',c.k)}${imgKeys().map(k=>opt(k,k,c.k)).join('')}</select></label>${rngK('消える時間','dur',c.dur??400,0,4000,'ms',50)}`;break;
     case 'bgm':case 'se':h+=`<label class="fld"><span>${c.t==='bgm'?'曲':'音'}</span><div style="display:flex;gap:6px"><select class="inp" data-k="a">${audOpts(c.a,c.t==='bgm'?'BGMを止める':'（選択）')}</select><button class="ibtn" data-act="listen" data-id="${esc(c.a)}" aria-label="試聴">▷</button></div></label>${rngK('音量','v',c.v,0,100,'%')}`+(auds().length?'':'<p class="ex">「素材」タブで音声ファイルを追加してください。</p>')+(c.t==='bgm'?'<p class="ex">BGMはループ再生され、次のBGM命令まで流れ続けます。</p>':'');break;
     case 'choice':h+=(c.o||[]).map((o,i)=>`<div class="opt"><div class="r"><textarea class="inp" rows="1" data-k="x" data-o="${i}" placeholder="選択肢の文（改行できます）">${esc(o.x)}</textarea><button class="ibtn" data-act="delOpt" data-o="${i}" aria-label="削除">✕</button></div><span class="hint" style="margin:0">選んだら移動する先</span>${tgt(i)}</div>`).join('')+`<button class="sm" data-act="addOpt">＋ 選択肢を追加</button>`;break;
-    case 'jump':h+=`<div class="fld"><span>移動先</span></div>${tgt()}<p class="ex">別のルートの途中へ移動したいときは、移動先のシーンに「ラベル」を置いて選びます。</p>`;break;
+    case 'jump':h+=`<div class="fld"><span>移動先</span></div>${tgt()}<label class="chk"><input type="checkbox" data-k="clr"${c.clr?' checked':''}>移動するときに立ち絵と画像を消す</label>${c.clr?rngK('消えるまでの時間','fo',c.fo??400,0,3000,'ms',50):''}<p class="ex">別のルートの途中へ移動したいときは、移動先のシーンに「ラベル」を置いて選びます。</p>`;break;
     case 'label':h+=`<label class="fld"><span>ラベル名</span><input type="text" data-k="n" value="${esc(c.n)}"></label><p class="note">シーンの途中に目印を付けます。ジャンプ・選択肢・条件分岐の移動先として「このシーンのここから」を指定できます。</p>`;break;
     case 'if':h+=flSel+(f&&f.ty==='bool'?`<label class="fld"><span>条件</span><select data-k="v" data-n>${opt(1,'ON なら',c.v)}${opt(0,'OFF なら',c.v)}</select></label>`:`<div class="row2"><label class="fld"><span>値</span><input type="number" data-k="v" value="${esc(c.v)}"></label><label class="fld"><span>条件</span><select data-k="cmp">${Object.keys(CMPL).map(v=>opt(v,CMPL[v],c.cmp)).join('')}</select></label></div>`)+`<div class="fld"><span>条件を満たしたら移動</span></div>${tgt()}<p class="ex">満たさない場合は、そのまま次の行へ進みます。</p>`;break;
     case 'flag':h+=flSel+(f&&f.ty==='bool'?`<label class="fld"><span>操作</span><select data-k="v" data-n>${opt(1,'ON にする',c.v)}${opt(0,'OFF にする',c.v)}</select></label>`:`<div class="row2"><label class="fld"><span>操作</span><select data-k="op">${opt('+','足す',c.op)}${opt('-','引く',c.op)}${opt('=','にする',c.op)}</select></label><label class="fld"><span>値</span><input type="number" data-k="v" value="${esc(c.v)}"></label></div>`)+(f&&f.d?`<p class="ex">メモ：${esc(f.d)}</p>`:'')+`<p class="ex">フラグの一覧・初期値は左の「フラグ」タブで設定できます。</p>`;break;
@@ -1072,7 +1077,7 @@ $('insp').addEventListener('input',e=>{const t=e.target;if(!t.dataset.k)return;c
   if(k==='c'){const ch=CH(v);c.e=ch&&ch.sp[0]?ch.sp[0].id:'';changed({insp:true})}
   else if(k==='s'){tg.l='';changed({insp:true})}
   else if(k==='k'&&(c.t==='flag'||c.t==='if')){const f=FL(v);if(f&&f.ty==='bool'){c.v=1;if(c.t==='flag')c.op='=';else c.cmp='=='}else if(c.t==='if'&&c.cmp==='=='&&f){c.cmp='>='}changed({insp:true})}
-  else if((k==='a'&&c.t!=='bg')||k==='l'||k==='fx')changed({insp:true});
+  else if((k==='a'&&c.t!=='bg')||k==='l'||k==='fx'||k==='clr')changed({insp:true});
   else changed()});
 $('insp').addEventListener('click',async e=>{const c=cmd();if(!c)return;const b=e.target.closest('button');if(!b)return;
   if(b.dataset.pos!=null){mark();c.p=b.dataset.pos;changed({insp:true})}
@@ -1198,7 +1203,7 @@ function openPlay(from,fromTitle){$('playM').hidden=false;fillJump(from||P.start
 function closePlay(){if(play){play.destroy();play=null}clearInterval(dbgT);$('playM').hidden=true}
 $('play').onclick=()=>openPlay();$('fromTitle').onclick=()=>openPlay(null,true);$('playHere').onclick=()=>openPlay(curS);$('closePlay').onclick=closePlay;
 $('jmpS').onchange=()=>{$('jmpL').innerHTML=lbOpts($('jmpS').value,'')};
-$('jmpGo').onclick=()=>{if(play)play.jump($('jmpS').value,$('jmpL').value)};
+$('jmpGo').onclick=()=>{if(play)play.jump($('jmpS').value,$('jmpL').value,inherit($('jmpS').value))};
 $('dbgB').onclick=()=>{const d=$('dbg');d.hidden=!d.hidden;$('dbgB').classList.toggle('on',!d.hidden);renderDbg()};
 $('dbg').addEventListener('input',e=>{const t=e.target;if(t.dataset.dbg&&play)play.setFlag(t.dataset.dbg,t.value)});
 
@@ -1208,7 +1213,13 @@ async function saveFile(name,data,type){const blob=new Blob([data],{type});
   if(dl){try{await dl.save({filename:name,data:blob});status(`「${name}」を保存しました`);return true}catch(e){if(e&&e.code==='declined'){status('キャンセルしました');return false}if(e&&e.code==='rate_limited'){status('少し待ってからもう一度お試しください');return false}}}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);status(`「${name}」のダウンロードを開始しました`);return true}catch(e){status('この画面ではファイルを保存できませんでした');return false}}
 $('saveP').onclick=()=>saveFile(fname(P.title)+'.json',JSON.stringify(P),'application/json');
-function buildGame(p=P){const T2=p.settings.title||{},used=new Set([T2.img,T2.logo,T2.bgm,p.settings.tb.img,...(T2.layers||[]).map(l=>l.a)]);p.characters.forEach(c=>c.sp.forEach(s=>used.add(s.a)));p.scenes.forEach(s=>s.c.forEach(c=>c.a&&used.add(c.a)));
+/* 配布用：素材を難読化して埋め込み、このツールでの再読み込みもできないようにする */
+function u8b64(u){let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+function dataBytes(d){const i=d.indexOf(','),head=d.slice(5,i),body=d.slice(i+1),mime=head.split(';')[0]||'application/octet-stream';
+  if(/;base64/i.test(head)){const b=atob(body),u=new Uint8Array(b.length);for(let j=0;j<b.length;j++)u[j]=b.charCodeAt(j);return {mime,u}}return {mime,u:new TextEncoder().encode(decodeURIComponent(body))}}
+function xorS(u,k){const kl=k.length,o=new Uint8Array(u.length);let s=0x9E3779B9^kl;for(let i=0;i<u.length;i++){s^=s<<13;s^=s>>>17;s^=s<<5;o[i]=u[i]^k[i%kl]^(s&255)}return o}
+const DEC_SRC="function nmDec(P,K){var k=atob(K),kl=k.length,kb=[];for(var j=0;j<kl;j++)kb.push(k.charCodeAt(j));P.assets.forEach(function(a){if(!a.o)return;var b=atob(a.d),n=b.length,u=new Uint8Array(n),s=0x9E3779B9^kl;for(var i=0;i<n;i++){s^=s<<13;s^=s>>>17;s^=s<<5;u[i]=b.charCodeAt(i)^kb[i%kl]^(s&255)}a.data=URL.createObjectURL(new Blob([u],{type:a.m}));delete a.d;delete a.o;delete a.m})}";
+function buildGame(p=P,prot=false){if(prot)return buildProtected(p);const T2=p.settings.title||{},used=new Set([T2.img,T2.logo,T2.bgm,p.settings.tb.img,...(T2.layers||[]).map(l=>l.a)]);p.characters.forEach(c=>c.sp.forEach(s=>used.add(s.a)));p.scenes.forEach(s=>s.c.forEach(c=>c.a&&used.add(c.a)));
   const G={v:p.v||3,title:p.title,start:p.start,settings:p.settings,flags:p.flags,folders:p.folders,characters:p.characters,scenes:p.scenes,assets:p.assets.filter(a=>used.has(a.id))};
   const fams=[...new Set([p.settings.font||'gothic',T2.font].filter(f=>f&&FONTS[f]))].map(f=>'family='+FONTS[f][1]).join('&');
   return `<!DOCTYPE html>
@@ -1221,9 +1232,17 @@ ${VNEngine.toString()}
 var P=${JSON.stringify(G).replace(/</g,'\\u003c')};
 VNEngine(document.getElementById('g'),P,{mode:'game'}).boot();
 <\/script></body></html>`}
+function buildProtected(p){const html=buildGame(p,false);const m=html.match(/var P=(\{[\s\S]*?\});\s*\nVNEngine\(/);const G=JSON.parse(m[1]);
+  const k=crypto.getRandomValues(new Uint8Array(24));G.assets=G.assets.map(a=>{try{const {mime,u}=dataBytes(a.data);return {id:a.id,role:a.role,name:'',o:1,m:mime,d:u8b64(xorS(u,k))}}catch(e){return a}});
+  delete G.folders;G.prot=1;
+  return html.replace('<!-- novel-maker-export v1: このファイルはノベルゲームメーカーで再読み込みできます -->','<!-- novel-maker-protected: 配布用（素材保護）。このファイルはツールで読み込めません -->')
+    .replace(m[0],`var P=${JSON.stringify(G).replace(/</g,'\\u003c')};var K="${u8b64(k)}";${DEC_SRC}nmDec(P,K);K=null;\ndocument.addEventListener('contextmenu',function(e){e.preventDefault()});document.addEventListener('dragstart',function(e){e.preventDefault()});\nVNEngine(`)
+    .replace('</style></head>','img{-webkit-user-drag:none;user-select:none;pointer-events:none}</style></head>')}
+async function exportFlow(p){const v=await ask('ゲームの書き出し方を選んでください。\n\n・配布用：素材を難読化して埋め込みます。右クリック保存やドラッグもできず、このツールでも読み込めません。人に渡したり公開したりするときはこちら。\n・自分用：あとでこのツールで読み込み直せますが、素材をそのまま取り出せます。配布はしないでください。',[{l:'キャンセル',v:0},{l:'自分用（読み込み直せる）',v:1},{l:'配布用（素材を保護）',v:2,go:1}]);
+  if(!v)return false;const n=fname(p.title)+(v===1?'（自分用）':'')+'.html';return saveFile(n,buildGame(p,v===2),'text/html')}
 $('exp').onclick=async()=>{const bad=[];P.scenes.forEach(s=>s.c.forEach((c,i)=>{if((c.t==='jump'||c.t==='if')&&!SC(c.s))bad.push(`${s.n} ${i+1}行目`);if(c.t==='choice')c.o.forEach(o=>{if(!SC(o.s))bad.push(`${s.n} ${i+1}行目`)})}));
   if(bad.length&&!await ask(`移動先が未設定の行があります：\n${[...new Set(bad)].slice(0,5).join('\n')}\n\nこのまま書き出しますか？`,[{l:'キャンセル',v:false},{l:'書き出す',v:true,go:1}]))return;
-  const ok=await saveFile(fname(P.title)+'.html',buildGame(),'text/html');if(ok)setTimeout(()=>status('HTMLファイルをダブルクリックするとブラウザでゲームが遊べます'),2600)};
+  const ok=await exportFlow(P);if(ok)setTimeout(()=>status('HTMLファイルをダブルクリックするとブラウザでゲームが遊べます'),2600)};
 
 $('undo').onclick=undo;$('redo').onclick=redo;
 document.addEventListener('keydown',e=>{
