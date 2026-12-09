@@ -184,6 +184,9 @@ body.home .app{display:none}body:not(.home) #home{display:none}
 .scl li:hover input,.scl li.pk input,.picking .scl li input{opacity:1}
 .scl .st{width:12px;color:var(--acc);font-size:11px;flex:none}
 .scl .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scl .ren{flex:none;width:24px;height:24px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--mut);font-size:13px;cursor:pointer;opacity:0}
+.scl li:hover .ren,.scl .ren:focus-visible{opacity:1}.scl .ren:hover{background:var(--hov);color:var(--ink)}
+.scl .rnm{flex:1;min-width:0;font:inherit;padding:2px 6px;border:1.5px solid var(--tl);border-radius:6px;background:var(--bg);color:inherit;outline:none}
 .scl .ct{color:var(--mut);font-size:11px;white-space:nowrap}
 .wbad{font-size:10px;font-weight:700;color:#fff;background:var(--acc);border-radius:99px;padding:0 6px}
 .chh{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:0;text-align:left}
@@ -396,6 +399,7 @@ function VNEngine(root,P,opt){
   '.vn-box{position:absolute;z-index:5;box-sizing:border-box;padding:2.6cqw 3.2cqw 2.2cqw;transition:opacity .2s}'+
   '.vn-name{position:absolute;top:0;left:2.6cqw;transform:translateY(-58%);padding:.2em 1.1em;border-radius:99px;font-weight:700;font-size:.82em;color:#fff;white-space:nowrap;box-shadow:0 .3cqw 1cqw rgba(0,0,0,.25)}'+
   '.vn-text{white-space:pre-wrap;overflow-wrap:anywhere}.vn-text rt,.vn-log rt{font-size:.5em}'+
+  '.vn-text ruby{display:inline-block;position:relative;text-indent:0}.vn-text rt{position:absolute;left:-2em;right:-2em;bottom:calc(100% - .32em);line-height:1;text-align:center;white-space:nowrap;letter-spacing:.08em;pointer-events:none}'+
   '.vn-name{display:flex;align-items:center;justify-content:center;line-height:1.25}.vn-name ruby{display:inline-flex;flex-direction:column-reverse;align-items:center;line-height:1.1;ruby-position:over}.vn-name rt{display:block;font-size:.5em;line-height:1.1;text-align:center;letter-spacing:.22em;padding-left:.22em}'+
   '.vn-next{position:absolute;right:2.2cqw;bottom:1.6cqw;width:0;height:0;border-left:.7cqw solid transparent;border-right:.7cqw solid transparent;border-top:.9cqw solid currentColor;animation:vnb 1s ease-in-out infinite}'+
   '.vn-next.vn-mid{border-top-width:.7cqw;opacity:.75}'+
@@ -921,7 +925,7 @@ let visOrder=[];
 function usesOf(fid){const r=[];P.scenes.forEach(s=>s.c.forEach((c,i)=>{if((c.t==='flag'||c.t==='if')&&c.k===fid)r.push({s:s.id,i,n:s.n})}));return r}
 function renderPanel(){const p=$('panel');if(!curId)return;
   if(tab==='scenes'){const s=scene();visOrder=[];const qq=q.trim().toLowerCase();
-    const row=x=>{visOrder.push(x.id);return `<li class="${x.id===curS?'on':''}${selSc.has(x.id)?' pk':''}" data-sc="${x.id}" draggable="true"><input type="checkbox" data-ck="${x.id}"${selSc.has(x.id)?' checked':''} aria-label="選択"><span class="st">${x.id===P.start?'★':''}</span><span class="nm">${esc(x.n)}</span>${broken(x)?'<span class="wbad" title="移動先が未設定の行があります">!</span>':''}<span class="ct">${x.c.length}</span></li>`};
+    const row=x=>{visOrder.push(x.id);return `<li class="${x.id===curS?'on':''}${selSc.has(x.id)?' pk':''}" data-sc="${x.id}" draggable="true"><input type="checkbox" data-ck="${x.id}"${selSc.has(x.id)?' checked':''} aria-label="選択"><span class="st">${x.id===P.start?'★':''}</span><span class="nm" title="ダブルクリックで名前を変更">${esc(x.n)}</span><button class="ren" data-act="renSc" data-id="${x.id}" title="名前を変更" aria-label="名前を変更">✎</button>${broken(x)?'<span class="wbad" title="移動先が未設定の行があります">!</span>':''}<span class="ct">${x.c.length}</span></li>`};
     const group=(f)=>{const list=P.scenes.filter(x=>(x.f||'')===(f?f.id:'')&&(!qq||x.n.toLowerCase().includes(qq)));const open=f?f.open!==false||!!qq:true;
       if(!f&&!list.length&&P.folders.length)return `<div class="fd" data-fd=""><span class="car" style="visibility:hidden"></span><span class="fic none"></span><span class="fdn" style="font-weight:400;color:var(--mut)">未分類（ここにドロップ）</span></div>`;
       return `<div class="fd${open?' open':''}" data-fd="${f?f.id:''}">${f?`<button class="car" data-act="toggleFd" data-id="${f.id}" aria-label="開閉"></button><span class="fic"></span><input class="fdn" data-fdn="${f.id}" value="${esc(f.n)}" aria-label="ファイル名">`:`<span class="car" style="visibility:hidden"></span><span class="fic none"></span><span class="fdn" style="font-weight:400;color:var(--mut)">未分類</span>`}<span class="ct">${list.length}</span>${f?`<button class="x" data-act="delFd" data-id="${f.id}" title="ファイルを削除" aria-label="ファイルを削除">✕</button>`:''}</div>${open?`<ul class="scl">${list.map(row).join('')}</ul>`:''}`};
@@ -1186,15 +1190,23 @@ $('panel').addEventListener('drop',e=>{if(!dragSc)return;const t=e.target.closes
   if(t.dataset.sc!=null){if(dragSc.includes(t.dataset.sc))return;moveScenes(dragSc,SC(t.dataset.sc).f||'',t.dataset.sc)}else moveScenes(dragSc,t.dataset.fd,null);
   status(`${dragSc.length}件のシーンを移動しました`);dragSc=null;changed({panel:true})});
 $('panel').addEventListener('dragend',()=>{dragSc=null;document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'))});
+function renameInline(li,id){const sc=SC(id),nm=li&&li.querySelector('.nm');if(!sc||!nm)return;
+  const inp=document.createElement('input');inp.className='rnm';inp.value=sc.n;inp.setAttribute('aria-label','シーン名');li.draggable=false;nm.replaceWith(inp);inp.focus();inp.select();
+  let done=false;const fin=ok=>{if(done)return;done=true;const v=inp.value.trim();if(ok&&v&&v!==sc.n){mark();sc.n=v;changed({panel:true});status('シーン名を「'+v+'」に変更しました')}else renderPanel()};
+  inp.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();fin(true)}else if(ev.key==='Escape'){ev.preventDefault();fin(false)}});
+  inp.addEventListener('blur',()=>fin(true));inp.addEventListener('dragstart',ev=>ev.preventDefault());}
 $('panel').addEventListener('click',async e=>{
+  if(e.target.matches('.rnm'))return;
   const li=e.target.closest('[data-sc]');
   if(li&&!e.target.closest('[data-act]')){const id=li.dataset.sc;
+    if(e.detail===2&&e.target.closest('.nm')&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey){renameInline(li,id);return}
     if(e.target.matches('[data-ck]')){selSc.has(id)?selSc.delete(id):selSc.add(id);anchorSc=id;renderPanel();return}
     if(e.shiftKey&&anchorSc){const a=visOrder.indexOf(anchorSc),b=visOrder.indexOf(id);if(a>=0&&b>=0){visOrder.slice(Math.min(a,b),Math.max(a,b)+1).forEach(x=>selSc.add(x));renderPanel();return}}
     if(e.ctrlKey||e.metaKey){selSc.has(id)?selSc.delete(id):selSc.add(id);anchorSc=id;renderPanel();return}
     selSc.clear();anchorSc=id;openScene(id);return}
   const tp=e.target.closest('[data-tpick],[data-tpos],[data-tbpos],[data-crpos]');if(tp){mark();const t=P.settings.title;if(tp.dataset.crpos!=null){t.crPos=tp.dataset.crpos;t.crFree=false;pvTitle=true}else if(tp.dataset.tpick!=null){t.img=tp.dataset.tpick;pvTitle=true}else if(tp.dataset.tpos!=null){t.pos=tp.dataset.tpos;pvTitle=true}else P.settings.tb.pos=tp.dataset.tbpos;changed({panel:true});return}
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+  if(a==='renSc'){e.stopPropagation();renameInline(b.closest('[data-sc]'),id);return}
   if(a==='toggleAs'){const AL=L.as;AL[id]=AL[id]===false;saveL();renderPanel();return}
   if(a==='toggleAllAs'){const AL=L.as,all=['bg','img','audio'].every(r=>AL[r]!==false);['bg','img','audio'].forEach(r=>AL[r]=!all);saveL();renderPanel();return}
   if(a==='asView'){L.asView=id;saveL();renderPanel();return}
