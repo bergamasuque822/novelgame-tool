@@ -325,6 +325,15 @@ body.home .app{display:none}body:not(.home) #home{display:none}
 .pick button img{width:100%;height:100%;object-fit:cover;display:block}
 .pick button span{position:absolute;inset:auto 0 0 0;font-size:10px;background:rgba(0,0,0,.6);color:#fff;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pick button.none{background:var(--bg);color:var(--mut);font-size:12px}
+.pick:not(.plist) button.none span{position:static;background:none;color:inherit;font-size:12px;padding:0}
+.pkh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 6px;font-size:12px;color:var(--mut)}.pkh .seg2 button{min-height:26px}
+.pick.plist{grid-template-columns:1fr;gap:2px;max-height:300px;overflow:auto}
+.pick.plist button{aspect-ratio:auto;display:flex;align-items:center;gap:8px;padding:4px 6px;border:1.5px solid transparent;border-radius:6px;background:transparent;color:var(--ink);text-align:left;min-height:32px}
+.pick.plist button:hover{background:var(--hov)}.pick.plist button.on{border-color:var(--acc);background:var(--sel)}
+.pick.plist button span{position:static;inset:auto;background:none;color:inherit;font-size:13px;padding:0;flex:1}
+.pick.plist button small{font-size:11px;color:var(--mut);flex:none}
+.pick.plist .dt{width:34px;height:22px;border-radius:4px;flex:none;background:#000 center/contain no-repeat;border:1px solid var(--ln)}
+.pick.plist button.none .dt{background:var(--bg)}
 .opt{border:1px solid var(--ln);border-radius:9px;padding:9px;margin-bottom:8px;display:grid;gap:6px}
 .opt .r{display:flex;gap:6px}
 .tg{display:grid;gap:6px;margin-bottom:12px}
@@ -595,12 +604,21 @@ function VNEngine(root,P,opt){
   function stopSkip(){if(skip){skip=false;if(btnS)btnS.classList.remove('on')}}
   function choice(c,dis){stopSkip();chs.innerHTML='';chs.style.display='flex';(c.o||[]).forEach(function(o){var b=el('button','vn-choice',chs);b.textContent=o.x||'（選択肢）';
     b.onclick=function(e){e.stopPropagation();if(dis)return;chs.style.display='none';logs.push({n:'選択',x:'▶ '+(o.x||'')});if(SC(o.s)){go(o.s,o.l);step()}else finish()}})}
+  function runVis(c){switch(c.t){
+    case 'bg':setBg(c.a,c.fx,c.ms,c);break;
+    case 'show':applyShow(c);drawChars('');break;
+    case 'hide':(c.c?[c.c]:Object.keys(st.ch)).forEach(function(id){chOut[id]=0});if(!c.c)st.ch={};else delete st.ch[c.c];drawChars('');break;
+    case 'img':setImg(c);drawImgs();break;
+    case 'imgoff':offImg(c);drawImgs();break;
+    case 'jump':if(c.clr){Object.keys(st.ch).forEach(function(id){chOut[id]=0});st.ch={};drawChars('');offImg({k:'',dur:0});drawImgs()}if(SC(c.s))go(c.s,c.l);else{st.i=1e9}break}}
   function step(){var g=0;
     while(true){if(++g>5000){msg('処理が止まりません（ジャンプのループ？）');return}
       var s=SC(st.s),c=s&&s.c[st.i];if(!c){finish();return}
       cur={s:st.s,i:st.i};st.i++;
+      /* 画面を隠している（フェードアウト中・暗転中）あいだは、背景・立ち絵・画像の変化を一瞬で済ませる */
+      var cv=!inst&&st.scr&&st.scr.on&&/^(bg|show|hide|img|imgoff|jump)$/.test(c.t);if(cv){inst=true;try{runVis(c)}finally{inst=false}continue}
       switch(c.t){
-        case 'bg':setBg(c.a,c.fx,c.ms,c);if(c.wait&&!skip&&c.sc!=null&&c.sc!==''&&num(c.dur,0)>0){busy=true;waitT=setTimeout(function(){busy=false;step()},num(c.dur,0));return}break;
+        case 'bg':{setBg(c.a,c.fx,c.ms,c);var bw=0;if(!skip){if(c.fx!=='none'&&!c.nw)bw=num(c.ms,700);if(c.wait&&c.sc!=null&&c.sc!==''&&num(c.dur,0)>0)bw=Math.max(bw,num(c.dur,0))}if(bw>0){busy=true;waitT=setTimeout(function(){busy=false;step()},bw);return}break}
         case 'show':applyShow(c);drawChars('');break;
         case 'hide':(c.c?[c.c]:Object.keys(st.ch)).forEach(function(id){chOut[id]=c.fx==='none'?0:c.fo});if(!c.c)st.ch={};else delete st.ch[c.c];drawChars('');break;
         case 'img':setImg(c);drawImgs();if(c.wait&&!skip&&num(c.dur,0)>0){busy=true;waitT=setTimeout(function(){busy=false;step()},num(c.dur,0));return}break;
@@ -894,7 +912,7 @@ function summary(c){const ch=CH(c.c);switch(c.t){
   case 'say':{const sp=spOf(ch,c.e||curExpr(c)),im=sp&&AS(sp.a);return (ch&&im?`<span class="ava" style="background-image:url('${im.data}')"></span>`:'')+`<span class="who" style="color:${ch?esc(ch.col):'var(--mut)'}">${ch?nameHTML(ch):'ナレーション'}</span><span class="t">${c.x?rubyHTML(c.x):'<i style="color:var(--mut)">（セリフ未入力）</i>'}</span>${c.pz==='on'||(c.pz!=='off'&&P.settings.pz&&/[、]/.test(c.x||''))?'<span class="mini">読点で停止</span>':''}`}
   case 'show':{const sp=spOf(ch,c.e);return `<span class="t">${ch?esc(ch.n):'（キャラ未設定）'}を${POSL[c.p||'']}に表示${sp?'（'+esc(sp.l)+'）':''}${c.sc!=null&&c.sc!==''&&Number(c.sc)!==100?`・${c.sc}%`:''}${Number(c.rot)?`・${c.rot}°`:''}${c.fx==='none'?'・すぐに表示':`・フェード ${(c.fi??P.settings.fadeMs??400)/1000}秒`}</span>`}
   case 'hide':return `<span class="t">${ch?esc(ch.n):'全員'}を退場${c.fx==='none'?'・すぐに消す':`・フェード ${(c.fo??P.settings.fadeMs??400)/1000}秒`}</span>`;
-  case 'bg':{const a=AS(c.a);return `<span class="bgt" style="${a?`background-image:url('${a.data}')`:''}"></span><span class="t">${a?esc(a.name):'なし（黒）'}${c.fx==='none'?'・すぐに切り替え':`・フェード ${((c.ms??700)/1000)}秒`}${c.sc!=null&&c.sc!==''&&Number(c.sc)!==100?`・拡大 ${c.sc}%`:''}${c.sc!=null&&c.sc!==''&&Number(c.dur)?`（${c.dur/1000}秒でズーム）`:''}</span>`}
+  case 'bg':{const a=AS(c.a);return `<span class="bgt" style="${a?`background-image:url('${a.data}')`:''}"></span><span class="t">${a?esc(a.name):'なし（黒）'}${c.fx==='none'?'・すぐに切り替え':`・フェード ${((c.ms??700)/1000)}秒${c.nw?'（待たずに進む）':''}`}${c.sc!=null&&c.sc!==''&&Number(c.sc)!==100?`・拡大 ${c.sc}%`:''}${c.sc!=null&&c.sc!==''&&Number(c.dur)?`（${c.dur/1000}秒でズーム）`:''}</span>`}
   case 'img':{const a=AS(c.a);return `<span class="bgt" style="background-color:transparent;${a?`background-image:url('${a.data}');background-size:contain;background-repeat:no-repeat;background-position:center`:''}"></span><span class="t">「${esc(c.k)}」${a?esc(a.name):'（画像未設定）'}・X ${c.x}・Y ${c.y}・${c.sc}%${Number(c.rot)?`・${c.rot}°`:''}${Number(c.dur)?`・${c.dur/1000}秒（${EASEL[c.ease]||''}）`:''}${c.wait?'・完了まで待つ':''}</span>`}
   case 'screen':return `<span class="sw" style="background:${esc(c.col||'#000')}"></span><span class="t">${c.mode==='in'?'画面を戻す（フェードイン）':'画面を隠す（フェードアウト）'}・${(c.ms??1000)/1000}秒${c.wait!==false?'・終わるまで待つ':''}</span>`;
   case 'win':return `<span class="t">メッセージウィンドウを消す${Number(c.ms)?`・${c.ms/1000}秒`:'・すぐに'}</span>`;
@@ -952,8 +970,10 @@ const fdOpts=s=>P.folders.map(f=>opt(f.id,f.n,s)).join('')+opt('','未分類',s)
 const rng=(lab,path,v,min,max,unit='',step=1)=>`<label class="fld"><span>${lab}<output>${v}${unit}</output></span><input type="range" min="${min}" max="${max}" step="${step}" value="${v}" data-s="${path}" data-u="${unit}"></label>`;
 let pickQ='',asQ='';
 const qhit=(name,qq)=>!qq||String(name).toLowerCase().includes(qq.trim().toLowerCase());
-const pickGrid=(attr,selv,noneLabel)=>{const list=imgs().sort((a,b)=>(a.role!=='bg')-(b.role!=='bg'));return (list.length>6?`<input class="inp pkq" type="search" placeholder="ファイル名で検索" value="${esc(pickQ)}" aria-label="画像をファイル名で検索">`:'')+
-  `<div class="pick"><button class="none${!selv?' on':''}" ${attr}="">${noneLabel}</button>${list.map(a=>`<button class="${a.id===selv?'on':''}" ${attr}="${a.id}" data-nm="${esc(a.name)}"${qhit(a.name,pickQ)||a.id===selv?'':' hidden'}><img src="${a.data}" alt=""><span>${esc(a.name)}</span></button>`).join('')}</div><p class="ex pkn" hidden>見つかりませんでした</p>`};
+const pickGrid=(attr,selv,noneLabel,label='')=>{const list=imgs().sort((a,b)=>(a.role!=='bg')-(b.role!=='bg')),lv=L.asView==='list';
+  return `<div class="pkh"><span>${label}</span><div class="seg2"><button data-act="pkView" data-id="grid" class="${lv?'':'on'}">画像で表示</button><button data-act="pkView" data-id="list" class="${lv?'on':''}">名前の一覧</button></div></div>`+
+  (list.length>6?`<input class="inp pkq" type="search" placeholder="ファイル名で検索" value="${esc(pickQ)}" aria-label="画像をファイル名で検索">`:'')+
+  `<div class="pick${lv?' plist':''}"><button class="none${!selv?' on':''}" ${attr}="">${lv?'<i class="dt"></i>':''}<span>${noneLabel}</span></button>${list.map(a=>`<button class="${a.id===selv?'on':''}" ${attr}="${a.id}" data-nm="${esc(a.name)}"${qhit(a.name,pickQ)||a.id===selv?'':' hidden'}>${lv?`<i class="dt" style="background-image:url('${a.data}')"></i>`:`<img src="${a.data}" alt="">`}<span>${esc(a.name)}</span>${lv?`<small>${a.role==='bg'?'背景':'画像'}</small>`:''}</button>`).join('')}</div><p class="ex pkn" hidden>見つかりませんでした</p>`};
 function filterPick(inp){pickQ=inp.value;const g=inp.nextElementSibling;let n=0;g.querySelectorAll('button[data-nm]').forEach(b=>{const ok=qhit(b.dataset.nm,pickQ)||b.classList.contains('on');b.hidden=!ok;if(ok)n++});const m=g.nextElementSibling;if(m)m.hidden=!!n||!pickQ}
 document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('pkq'))filterPick(e.target)});
 let visOrder=[];
@@ -1001,7 +1021,7 @@ function renderPanel(){const p=$('panel');if(!curId)return;
       '<p class="hint">書き出したゲームには、使用中の素材だけが入ります。</p>'}
   else if(tab==='title'){const t=P.settings.title,PL={upper:'上',center:'中央',lower:'下'};
     p.innerHTML=`<p class="hint" style="margin-top:0">ゲームを起動したときに最初に出る画面です。変更は中央の舞台ですぐ確認できます。</p>
-    <div class="sec">背景</div>${pickGrid('data-tpick',t.img,'なし')}
+    <div class="sec">背景</div>${pickGrid('data-tpick',t.img,'なし','')}
     ${rng('背景を暗くする','title.dim',t.dim,0,80,'%')}
     ${ADV()?`<div class="sec">重ねる画像 <span class="advt">上級者</span><button class="sm" data-act="addLayer">＋ 画像を重ねる</button></div>
       ${t.layers.length?'':'<p class="ex">背景の上にロゴやキャラ、飾りの画像を重ねて、好きな位置に置けます。</p>'}
@@ -1093,15 +1113,13 @@ function renderInsp(){const c=cmd(),el=$('insp');if(!curId)return;
       (ADV()?`<div class="sec">動き <span class="advt">上級者</span></div><div class="row2">${rngK('拡大率','sc',c.sc??100,10,300,'%')}${rngK('回転','rot',c.rot??0,-180,180,'°')}</div>
       <div class="row2">${rngK('かかる時間','dur',c.dur??P.settings.fadeMs,0,4000,'ms',50)}<label class="fld"><span>動き方</span><select data-k="ease">${easeOpts(c.ease)}</select></label></div><p class="ex">すでに表示中のキャラに使うと、位置・大きさ・回転がこの時間で変化します。</p>`:'');break;
     case 'hide':h+=`<label class="fld"><span>退場するキャラ</span><select data-k="c">${chOpts(c.c,'全員')}</select></label><label class="fld"><span>消え方</span><select data-k="fx">${opt('fade','フェード',c.fx||'fade')}${opt('none','すぐに消す',c.fx)}</select></label>${c.fx!=='none'?rngK('フェードの時間','fo',c.fo??P.settings.fadeMs??400,100,5000,'ms',100):''}`;break;
-    case 'bg':h+=`<div class="fld"><span>背景を選ぶ</span></div>${pickGrid('data-pick',c.a,'なし（黒）')}
-      <label class="fld"><span>切り替え方</span><select data-k="fx">${opt('fade','フェード',c.fx)}${opt('none','すぐに切り替え',c.fx)}</select></label>${c.fx!=='none'?rngK('フェードの時間','ms',c.ms??700,100,5000,'ms',100):''}`+
+    case 'bg':h+=`<label class="fld"><span>切り替え方</span><select data-k="fx">${opt('fade','フェード',c.fx)}${opt('none','すぐに切り替え',c.fx)}</select></label>${c.fx!=='none'?rngK('フェードの時間','ms',c.ms??700,100,5000,'ms',100)+`<label class="chk"><input type="checkbox" data-k="nw"${c.nw?' checked':''}>フェードが終わるのを待たずに次へ進む</label><p class="ex">ふだんは背景が切り替わり終わってから、次の行（セリフなど）へ進みます。</p>`:''}`+
       (ADV()?`<div class="sec">拡大・縮小 <span class="advt">上級者</span></div>${rngK('拡大率','sc',c.sc??100,50,400,'%')}
       <div class="row2"><label class="fld"><span>中心 X（%）</span><input type="number" step="1" data-k="ox" value="${esc(c.ox??50)}"></label><label class="fld"><span>中心 Y（%）</span><input type="number" step="1" data-k="oy" value="${esc(c.oy??50)}"></label></div>
       <div class="row2">${rngK('ズームにかかる時間','dur',c.dur??0,0,8000,'ms',100)}<label class="fld"><span>動き方</span><select data-k="ease">${easeOpts(c.ease)}</select></label></div>
       <label class="chk"><input type="checkbox" data-k="wait"${c.wait?' checked':''}>ズームが終わるまで次へ進まない</label>
-      <p class="note">直前と同じ背景を選んで拡大率や中心を変えると、切り替えずに「ズームにかかる時間」をかけて寄ったり引いたりします（カメラが寄る演出など）。別の背景のときは、その拡大率で切り替わります。</p>`:'');break;
+      <p class="note">直前と同じ背景を選んで拡大率や中心を変えると、切り替えずに「ズームにかかる時間」をかけて寄ったり引いたりします（カメラが寄る演出など）。別の背景のときは、その拡大率で切り替わります。</p>`:'')+pickGrid('data-pick',c.a,'なし（黒）','<b>背景を選ぶ</b>');break;
     case 'img':{h+=`<label class="fld"><span>名前（同じ名前の画像は同じものとして動きます）</span><input type="text" data-k="k" value="${esc(c.k)}" list="imgk"></label><datalist id="imgk">${imgKeys().map(k=>`<option value="${esc(k)}">`).join('')}</datalist>
-      <div class="fld"><span>画像</span></div>${pickGrid('data-pick',c.a,'なし')}
       <div class="row2"><label class="fld"><span>X（%）</span><input type="number" step="0.5" data-k="x" value="${esc(c.x)}"></label><label class="fld"><span>Y（%）</span><input type="number" step="0.5" data-k="y" value="${esc(c.y)}"></label></div>
       ${rngK('幅（舞台に対して）','w',c.w,2,150,'%')}
       <div class="row2">${rngK('拡大率','sc',c.sc,0,400,'%')}${rngK('回転','rot',c.rot,-360,360,'°')}</div>
@@ -1109,9 +1127,11 @@ function renderInsp(){const c=cmd(),el=$('insp');if(!curId)return;
       <div class="row2">${rngK('かかる時間','dur',c.dur,0,5000,'ms',50)}<label class="fld"><span>動き方（イージング）</span><select data-k="ease">${easeOpts(c.ease)}</select></label></div>
       <label class="fld"><span>重なり</span><select data-k="front">${opt('true','キャラより手前',String(c.front!==false))}${opt('false','キャラより奥（背景のすぐ上）',String(c.front!==false))}</select></label>
       <label class="chk"><input type="checkbox" data-k="wait"${c.wait?' checked':''}>動き終わるまで次へ進まない</label>
-      <p class="note">初めて出す画像はフェードで現れます。同じ名前でもう一度「画像表示」を置くと、前の状態からこの設定まで「かかる時間」をかけて動きます（拡大・縮小・回転・移動）。</p>`;break}
+      <p class="note">初めて出す画像はフェードで現れます。同じ名前でもう一度「画像表示」を置くと、前の状態からこの設定まで「かかる時間」をかけて動きます（拡大・縮小・回転・移動）。</p>`+pickGrid('data-pick',c.a,'なし','<b>画像を選ぶ</b>');break}
     case 'imgoff':h+=`<label class="fld"><span>消す画像</span><select data-k="k">${opt('','すべての画像',c.k)}${imgKeys().map(k=>opt(k,k,c.k)).join('')}</select></label>${rngK('消える時間','dur',c.dur??400,0,4000,'ms',50)}`;break;
-    case 'bgm':case 'se':h+=`<label class="fld"><span>${c.t==='bgm'?'曲':'音'}</span><div style="display:flex;gap:6px"><select class="inp" data-k="a">${audOpts(c.a,c.t==='bgm'?'BGMを止める':'（選択）')}</select><button class="ibtn" data-act="listen" data-id="${esc(c.a)}" aria-label="試聴">▷</button></div></label>${rngK('音量','v',c.v,0,100,'%')}`+(auds().length?'':'<p class="ex">「素材」タブで音声ファイルを追加してください。</p>')+(c.t==='bgm'?rngK('ループのつなぎ目（クロスフェード）','xf',c.xf??0,0,10,'秒',.5)+'<p class="ex">曲の終わりの手前から頭をもう一度重ねて流し、指定した秒数でなめらかにつなぎます。0秒はそのまま頭に戻ります。</p>'+rngK('切り替え・停止のフェード','fd',c.fd??0,0,5,'秒',.5)+'<p class="ex">前の曲をフェードアウトしながら、この曲をフェードインします。「BGMを止める」ときはフェードアウトになります。</p>':'');break;
+    case 'bgm':case 'se':{const stop=c.t==='bgm'&&!c.a;h+=`<label class="fld"><span>${c.t==='bgm'?'曲':'音'}</span><div style="display:flex;gap:6px"><select class="inp" data-k="a">${audOpts(c.a,c.t==='bgm'?'BGMを止める':'（選択）')}</select>${stop?'':`<button class="ibtn" data-act="listen" data-id="${esc(c.a)}" aria-label="試聴">▷</button>`}</div></label>`;
+      if(stop){h+=rngK('止めるまでのフェード','fd',c.fd??0,0,5,'秒',.5)+'<p class="ex">流れているBGMを、この秒数をかけて小さくしてから止めます。0秒はすぐに止めます。</p>';break}
+      h+=`${rngK('音量','v',c.v,0,100,'%')}`+(auds().length?'':'<p class="ex">「素材」タブで音声ファイルを追加してください。</p>')+(c.t==='bgm'?rngK('ループのつなぎ目（クロスフェード）','xf',c.xf??0,0,10,'秒',.5)+'<p class="ex">曲の終わりの手前から頭をもう一度重ねて流し、指定した秒数でなめらかにつなぎます。0秒はそのまま頭に戻ります。</p>'+rngK('切り替え・停止のフェード','fd',c.fd??0,0,5,'秒',.5)+'<p class="ex">前の曲をフェードアウトしながら、この曲をフェードインします。「BGMを止める」ときはフェードアウトになります。</p>':'');break}
     case 'choice':h+=(c.o||[]).map((o,i)=>`<div class="opt"><div class="r"><textarea class="inp" rows="1" data-k="x" data-o="${i}" placeholder="選択肢の文（改行できます）">${esc(o.x)}</textarea><button class="ibtn" data-act="delOpt" data-o="${i}" aria-label="削除">✕</button></div><span class="hint" style="margin:0">選んだら移動する先</span>${tgt(i)}</div>`).join('')+`<button class="sm" data-act="addOpt">＋ 選択肢を追加</button>`;break;
     case 'jump':h+=`<div class="fld"><span>移動先</span></div>${tgt()}<label class="chk"><input type="checkbox" data-k="clr"${c.clr?' checked':''}>移動するときに立ち絵と画像を消す</label>${c.clr?rngK('消えるまでの時間','fo',c.fo??400,0,3000,'ms',50):''}<p class="ex">別のルートの途中へ移動したいときは、移動先のシーンに「ラベル」を置いて選びます。</p>`;break;
     case 'label':h+=`<label class="fld"><span>ラベル名</span><input type="text" data-k="n" value="${esc(c.n)}"></label><p class="note">シーンの途中に目印を付けます。ジャンプ・選択肢・条件分岐の移動先として「このシーンのここから」を指定できます。</p>`;break;
@@ -1119,11 +1139,11 @@ function renderInsp(){const c=cmd(),el=$('insp');if(!curId)return;
     case 'flag':h+=flSel+(f&&f.ty==='bool'?`<label class="fld"><span>操作</span><select data-k="v" data-n>${opt(1,'ON にする',c.v)}${opt(0,'OFF にする',c.v)}</select></label>`:`<div class="row2"><label class="fld"><span>操作</span><select data-k="op">${opt('+','足す',c.op)}${opt('-','引く',c.op)}${opt('=','にする',c.op)}</select></label><label class="fld"><span>値</span><input type="number" data-k="v" value="${esc(c.v)}"></label></div>`)+(f&&f.d?`<p class="ex">メモ：${esc(f.d)}</p>`:'')+`<p class="ex">フラグの一覧・初期値は左の「フラグ」タブで設定できます。</p>`;break;
     case 'screen':h+=`<label class="fld"><span>種類</span><select data-k="mode">${opt('out','画面を隠す（フェードアウト）',c.mode)}${opt('in','画面を戻す（フェードイン）',c.mode)}</select></label>
       ${c.mode!=='in'?`<div class="fld"><span>色</span></div><div class="posg" style="grid-template-columns:repeat(3,1fr)"><button data-col="#000000" class="${(c.col||'').toLowerCase()==='#000000'?'on':''}">黒（暗転）</button><button data-col="#ffffff" class="${(c.col||'').toLowerCase()==='#ffffff'?'on':''}">白（ホワイトアウト）</button><input type="color" data-k="col" value="${esc(c.col||'#000000')}" aria-label="ほかの色" style="width:100%;height:36px;border:1px solid var(--ln);border-radius:7px;padding:2px;background:var(--bg)"></div>`:''}
-      ${rngK('かかる時間','ms',c.ms??1000,100,5000,'ms',100)}
+      ${rngK('かかる時間','ms',c.ms??1000,100,5000,'ms',100)}${c.mode!=='in'?'<p class="ex">画面を隠しているあいだ（フェードアウトを始めてから、画面を戻すまで）の背景・立ち絵・画像の切り替えは、フェードせず一瞬で行われます。</p>':''}
       <label class="chk"><input type="checkbox" data-k="wait"${c.wait!==false?' checked':''}>終わるまで次へ進まない</label>
       <p class="note">テキストウィンドウも含めて、画面全体を${c.mode==='in'?'元に戻します。':'その色で覆います。'}隠したあとに背景やキャラを入れ替えて、「画面を戻す」で場面転換できます。</p>`;break;
     case 'win':h+=`${rngK('消える時間','ms',c.ms??300,0,2000,'ms',50)}<p class="note">セリフの枠（名前欄も含む）を消します。次のセリフが来ると自動でまた表示されます。背景だけを見せたい場面や、場面転換の前に使います。</p>`;break;
-    case 'wait':h+=`<label class="fld"><span>待つ時間（ミリ秒）</span><input type="number" min="0" step="100" data-k="ms" value="${esc(c.ms)}"></label>`;break;
+    case 'wait':{const w=Number(c.ms)||0;h+=`<label class="fld"><span>待つ時間<output>${w/1000}秒</output></span><input type="range" min="0" max="10000" step="100" value="${Math.min(w,10000)}" data-k="ms" data-u="秒" data-div="1000" data-sync></label><label class="fld"><span>ミリ秒で入力（10秒より長いときも）</span><input type="number" min="0" step="100" data-k="ms" value="${esc(c.ms)}" data-sync></label>`;break}
     default:h+=`<p class="note">ここで終わりの文字（「タイトル」タブで変更できます）が表示され、ゲームが終了します。</p>`}
   el.innerHTML=h}
 
@@ -1173,7 +1193,8 @@ $('mapV').onclick=e=>{const n=e.target.closest('[data-open]');if(n)openScene(n.d
 const val=t=>t.type==='checkbox'?t.checked:(t.type==='range'||t.type==='number'||t.dataset.n!=null)?Number(t.value):t.value;
 $('insp').addEventListener('input',e=>{const t=e.target;if(!t.dataset.k)return;const c=cmd();if(!c)return;mark();let v=val(t);const k=t.dataset.k,tg=t.dataset.o!=null?c.o[+t.dataset.o]:c;
   if(c.t==='img'&&k==='front')v=v==='true';tg[k]=v;
-  if(t.dataset.u!=null){const o=t.parentElement.querySelector('output');if(o)o.textContent=v+t.dataset.u}
+  if(t.dataset.u!=null){const o=t.parentElement.querySelector('output');if(o)o.textContent=(t.dataset.div?v/Number(t.dataset.div):v)+t.dataset.u}
+  if(t.dataset.o==null&&t.dataset.sync!=null)$('insp').querySelectorAll(`[data-k="${k}"][data-sync]`).forEach(x=>{if(x===t)return;x.value=v;const o=x.parentElement.querySelector('output');if(o&&x.dataset.u!=null)o.textContent=(x.dataset.div?v/Number(x.dataset.div):v)+x.dataset.u});
   if(k==='c'){const ch=CH(v);c.e=ch&&ch.sp[0]?ch.sp[0].id:'';changed({insp:true})}
   else if(k==='s'){tg.l='';changed({insp:true})}
   else if(k==='k'&&(c.t==='flag'||c.t==='if')){const f=FL(v);if(f&&f.ty==='bool'){c.v=1;if(c.t==='flag')c.op='=';else c.cmp='=='}else if(c.t==='if'&&c.cmp==='=='&&f){c.cmp='>='}changed({insp:true})}
@@ -1183,6 +1204,7 @@ $('insp').addEventListener('click',async e=>{const c=cmd();if(!c)return;const b=
   if(b.dataset.pos!=null){mark();c.p=b.dataset.pos;changed({insp:true})}
   else if(b.dataset.col!=null){mark();c.col=b.dataset.col;changed({insp:true})}
   else if(b.dataset.pick!=null){mark();c.a=b.dataset.pick;changed({insp:true})}
+  else if(b.dataset.act==='pkView'){L.asView=b.dataset.id;saveL();renderPanel();renderInsp()}
   else if(b.dataset.act==='addOpt'){mark();c.o.push({x:'新しい選択肢',s:'',l:''});changed({insp:true})}
   else if(b.dataset.act==='delOpt'){mark();c.o.splice(+b.dataset.o,1);changed({insp:true})}
   else if(b.dataset.act==='newSc'){const o=b.dataset.o;const nm=o!=null?(plain(c.o[+o].x).split('\n')[0]||'新しいシーン'):'新しいシーン';const s=addScene(nm);const tg=o!=null?c.o[+o]:c;tg.s=s.id;tg.l='';changed({insp:true,panel:true});status(`シーン「${nm}」を作ってつなぎました`)}
@@ -1245,6 +1267,7 @@ $('panel').addEventListener('click',async e=>{
   if(a==='toggleAs'){const AL=L.as;AL[id]=AL[id]===false;saveL();renderPanel();return}
   if(a==='toggleAllAs'){const AL=L.as,all=['bg','img','audio'].every(r=>AL[r]!==false);['bg','img','audio'].forEach(r=>AL[r]=!all);saveL();renderPanel();return}
   if(a==='asView'){L.asView=id;saveL();renderPanel();return}
+  if(a==='pkView'){L.asView=id;saveL();renderPanel();renderInsp();return}
   if(a==='playTitle'){openPlay(null,true);return}
   if(a==='addLayer'){mark();const im=P.assets.find(x=>x.role==='img');P.settings.title.layers.push({id:uid(),a:im?im.id:'',x:50,y:50,w:30,rot:0,op:100});pvTitle=true;changed({panel:true});return}
   if(a==='delLayer'){mark();P.settings.title.layers=P.settings.title.layers.filter(x=>x.id!==id);pvTitle=true;changed({panel:true});return}
