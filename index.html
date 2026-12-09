@@ -472,16 +472,30 @@ function VNEngine(root,P,opt){
   /* Web Audio：一度だけデコードして、隙間なくループ／正確にクロスフェード（OGG・MP3・WAVなど） */
   function AC(){var w=window;if(w.__vnAC)return w.__vnAC;var C=w.AudioContext||w.webkitAudioContext;if(!C)return null;try{w.__vnAC=new C()}catch(e){return null}return w.__vnAC}
   function acWake(){var c=window.__vnAC;if(c&&c.state==='suspended'){try{c.resume()}catch(e){}}}
+  /* ループ範囲：OGG等のLOOPSTART/LOOPLENGTH(LOOPEND)タグを優先。無ければ前後の無音を自動で除いて継ぎ目を詰める */
+  function loopTags(ab){var u=new Uint8Array(ab,0,Math.min(ab.byteLength,262144)),txt='';for(var i=0;i<u.length;i++)txt+=String.fromCharCode(u[i]);
+    var num=function(k){var m=new RegExp(k+'=(\\d+)','i').exec(txt);return m?Number(m[1]):null},rate=44100,p=txt.indexOf('\x01vorbis');
+    if(p>=0)rate=u[p+12]|(u[p+13]<<8)|(u[p+14]<<16)|(u[p+15]<<24);else if(txt.indexOf('OpusHead')>=0)rate=48000;
+    var ls=num('LOOPSTART'),ll=num('LOOPLENGTH'),le=num('LOOPEND');if(ls==null)return null;return {ls:ls/rate,le:ll!=null?(ls+ll)/rate:le!=null?le/rate:null}}
+  function trimInfo(b){var n=b.length,ch=[],c,th=.0012,s0=n,e0=0;for(c=0;c<b.numberOfChannels;c++)ch.push(b.getChannelData(c));
+    for(var i=0;i<n&&s0===n;i++)for(c=0;c<ch.length;c++)if(Math.abs(ch[c][i])>th){s0=i;break}
+    for(var k=n-1;k>=0&&!e0;k--)for(c=0;c<ch.length;c++)if(Math.abs(ch[c][k])>th){e0=k+1;break}
+    if(s0>=e0)return {ls:0,le:b.duration};return {ls:s0/b.sampleRate,le:Math.min(b.duration,e0/b.sampleRate+.002)}}
   function getBuf(id){var c=AC(),url=A(id);if(!c||!url)return Promise.reject();var k=id+':'+url.length,m=window.__vnBuf||(window.__vnBuf={});if(m[k])return m[k];
-    m[k]=fetch(url).then(function(r){return r.arrayBuffer()}).then(function(ab){return new Promise(function(res,rej){var p=c.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)})});
+    m[k]=fetch(url).then(function(r){return r.arrayBuffer()}).then(function(ab){var tg=null;try{tg=loopTags(ab)}catch(e){}
+      return new Promise(function(res,rej){var p=c.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)}).then(function(b){var inf=trimInfo(b);
+        if(tg){inf.ls=Math.min(tg.ls,b.duration);if(tg.le!=null)inf.le=Math.min(tg.le,b.duration);inf.tag=1}
+        if(!(inf.le-inf.ls>.05)){inf.ls=0;inf.le=b.duration}return {buf:b,ls:inf.ls,le:inf.le,tag:!!inf.tag}})});
     m[k].catch(function(){delete m[k]});return m[k]}
-  function waVoice(buf,vol,ms,when){var c=AC(),g=c.createGain(),src=c.createBufferSource(),t=Math.max(c.currentTime,when||0);src.buffer=buf;src.loop=!(bgXf>0&&buf.duration>=bgXf*2+.5);src.connect(g);g.connect(c.destination);
-    g.gain.setValueAtTime(ms>0?0:vol,t);if(ms>0)g.gain.linearRampToValueAtTime(vol,t+ms/1000);src.start(t);
-    var v={wa:1,buf:buf,t0:t,_x:false,
+  function waVoice(info,vol,ms,when,off){var c=AC(),g=c.createGain(),src=c.createBufferSource(),t=Math.max(c.currentTime,when||0),buf=info.buf;off=off||0;src.buffer=buf;
+    var lpOK=function(){return !(bgXf>0&&info.le-info.ls>=bgXf*2+.5)};src.loop=lpOK();src.loopStart=info.ls;src.loopEnd=info.le;src.connect(g);g.connect(c.destination);
+    g.gain.setValueAtTime(ms>0?0:vol,t);if(ms>0)g.gain.linearRampToValueAtTime(vol,t+ms/1000);src.start(t,off);
+    var v={wa:1,info:info,t0:t,off:off,_x:false,
+      endAt:function(){var e=v.t0+(info.le-v.off),n=c.currentTime,len=info.le-info.ls;if(src.loop&&n>e)e+=Math.ceil((n-e)/len)*len;return e},
       ramp:function(to,ms2){var n=c.currentTime;g.gain.cancelScheduledValues(n);g.gain.setValueAtTime(g.gain.value,n);if(ms2>0)g.gain.linearRampToValueAtTime(to,n+ms2/1000);else g.gain.setValueAtTime(to,n)},
       kill:function(ms2,at){var n=Math.max(c.currentTime,at||0);g.gain.cancelScheduledValues(n);if(!at)g.gain.setValueAtTime(g.gain.value,n);else g.gain.setValueAtTime(bgVol,n);
         if(ms2>0)g.gain.linearRampToValueAtTime(0,n+ms2/1000);else g.gain.setValueAtTime(0,n);try{src.stop(n+(ms2||0)/1000+.05)}catch(e){}setTimeout(function(){try{g.disconnect()}catch(e){}},(n-c.currentTime)*1000+(ms2||0)+300)},
-      setLoop:function(){var L=!(bgXf>0&&buf.duration>=bgXf*2+.5);if(src.loop&&!L){var d=buf.duration;v.t0+=Math.floor((c.currentTime-v.t0)/d)*d}src.loop=L},paused:function(){return c.state!=='running'},play:function(){acWake()}};
+      setLoop:function(){var L2=lpOK();if(src.loop&&!L2){var e=v.endAt();v.t0=e-(info.le-v.off)}src.loop=L2},paused:function(){return c.state!=='running'},play:function(){acWake()}};
     bgV.push(v);return v}
   /* 予備：Web Audioで読めない形式・環境では通常の<audio>で鳴らす */
   function auRamp(au,to,ms,done){clearInterval(au._f);var fr=au.volume,t0=Date.now();if(!(ms>0)){au.volume=to;if(done)done();return}
@@ -491,7 +505,7 @@ function VNEngine(root,P,opt){
     au.onended=function(){if(v===bgCur&&bgmId){var n=auVoice(url,bgVol,0);vKill(v,0);bgCur=n}};bgV.push(v);v.play();if(ms>0)auRamp(au,vol,ms);return v}
   function vKill(v,ms,at){bgV=bgV.filter(function(x){return x!==v});v.kill(ms,at)}
   function bgTick(){var a=bgCur;if(!a||!bgmId||!(bgXf>0)||a._x)return;
-    if(a.wa){var c=AC(),d=a.buf.duration;if(d<bgXf*2+.5)return;var T=a.t0+d-bgXf;if(c.currentTime<T-1.5)return;a._x=true;var n=waVoice(a.buf,bgVol,bgXf*1000,T);vKill(a,bgXf*1000,T);bgCur=n;return}
+    if(a.wa){var c=AC(),inf=a.info;if(inf.le-inf.ls<bgXf*2+.5)return;var T=a.endAt()-bgXf;if(c.currentTime<T-1.5)return;a._x=true;var n=waVoice(inf,bgVol,bgXf*1000,T,Math.max(0,inf.ls-bgXf));vKill(a,bgXf*1000,T);bgCur=n;return}
     var au=a.au,d2=au.duration;if(au.paused||!d2||!isFinite(d2)||d2<bgXf*2+.5)return;if(au.currentTime>=d2-bgXf){a._x=true;var ms=bgXf*1000;bgCur=auVoice(au.src,bgVol,ms);vKill(a,ms)}}
   function bgStop(ms){bgmId='';bgReq++;bgCur=null;clearInterval(bgTk);bgTk=null;bgV.slice().forEach(function(v){vKill(v,ms||0)})}
   var bgm={get paused(){return !bgCur||bgCur.paused()},play:function(){acWake();if(bgCur)bgCur.play();return null},pause:function(){bgStop(0)}};
