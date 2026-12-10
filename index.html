@@ -63,10 +63,11 @@ body.home .app{display:none}body:not(.home) #home{display:none}
     <button id="exp" class="acc">ゲームを書き出す</button>
   </div>
 </header>
+<script>(function(){var h=document.querySelector('header.top');if(!h||!window.ResizeObserver)return;var f=function(){document.documentElement.style.setProperty('--hd',h.offsetHeight+'px')};new ResizeObserver(f).observe(h);f()})()</script>
 
 <style>
 #home.over{outline:3px dashed var(--acc);outline-offset:-12px}
-#home{min-height:calc(100vh - 53px);padding:clamp(20px,4vw,48px) max(5vw,16px) 60px}
+#home{min-height:calc(100vh - var(--hd,53px));padding:clamp(20px,4vw,48px) max(5vw,16px) 60px}
 .hw{max-width:1180px;margin:0 auto}
 .hh{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
 .hh h1{margin:0 0 4px;font-size:clamp(26px,3vw,36px);line-height:1.1}
@@ -106,7 +107,7 @@ body.home .app{display:none}body:not(.home) #home{display:none}
 </section>
 
 <style>
-.app{display:grid;grid-template-columns:var(--lw,280px) 6px minmax(0,1fr) 6px var(--rw,340px);height:calc(100vh - 53px)}
+.app{display:grid;grid-template-columns:var(--lw,280px) 6px minmax(0,1fr) 6px var(--rw,340px);height:calc(100vh - var(--hd,53px))}
 .side,.insp{background:var(--pn);overflow:auto}
 .insp{padding:14px}
 .main{overflow:auto;padding:16px clamp(12px,2vw,24px) 40px}
@@ -114,9 +115,9 @@ body.home .app{display:none}body:not(.home) #home{display:none}
 .gut::after{content:'';position:absolute;top:0;bottom:0;left:2px;width:1px;background:var(--ln);transition:.15s}
 .gut:hover::after,.gut.on::after{left:1px;width:4px;background:var(--acc);border-radius:2px}
 @media(min-width:1181px){.app.lay-swap>.insp{order:1}.app.lay-swap>.gut.l{order:2}.app.lay-swap>.main{order:3}.app.lay-swap>.gut.r{order:4}.app.lay-swap>.side{order:5}
-  .app.lay-wide{grid-template-columns:var(--lw,280px) 6px minmax(0,1fr);height:auto}.app.lay-wide>.gut.r{display:none}.app.lay-wide>.side{position:sticky;top:53px;height:calc(100vh - 53px);grid-row:span 2}.app.lay-wide>.gut.l{grid-row:span 2;position:sticky;top:53px;height:calc(100vh - 53px)}.app.lay-wide>.main{overflow:visible}.app.lay-wide>.insp{grid-column:3;border:1px solid var(--ln);border-radius:12px;margin:0 clamp(12px,2vw,24px) 24px;overflow:visible;max-width:calc(max(var(--stw),560px) + 0px);width:100%;justify-self:center}
-  .app.lay-wide .addbar{top:53px}}
-@media(max-width:1180px){.app{grid-template-columns:var(--lw,260px) 6px minmax(0,1fr);height:auto}.gut.r{display:none}.side{position:sticky;top:53px;height:calc(100vh - 53px);grid-row:span 2}.gut.l{grid-row:span 2;position:sticky;top:53px;height:calc(100vh - 53px)}.main{overflow:visible}.insp{grid-column:3;border:1px solid var(--ln);border-radius:12px;margin:0 clamp(12px,2vw,24px) 24px;overflow:visible}}
+  .app.lay-wide{grid-template-columns:var(--lw,280px) 6px minmax(0,1fr);height:auto}.app.lay-wide>.gut.r{display:none}.app.lay-wide>.side{position:sticky;top:var(--hd,53px);height:calc(100vh - var(--hd,53px));grid-row:span 2}.app.lay-wide>.gut.l{grid-row:span 2;position:sticky;top:var(--hd,53px);height:calc(100vh - var(--hd,53px))}.app.lay-wide>.main{overflow:visible}.app.lay-wide>.insp{grid-column:3;border:1px solid var(--ln);border-radius:12px;margin:0 clamp(12px,2vw,24px) 24px;overflow:visible;max-width:calc(max(var(--stw),560px) + 0px);width:100%;justify-self:center}
+  .app.lay-wide .addbar{top:var(--hd,53px)}}
+@media(max-width:1180px){.app{grid-template-columns:var(--lw,260px) 6px minmax(0,1fr);height:auto}.gut.r{display:none}.side{position:sticky;top:var(--hd,53px);height:calc(100vh - var(--hd,53px));grid-row:span 2}.gut.l{grid-row:span 2;position:sticky;top:var(--hd,53px);height:calc(100vh - var(--hd,53px))}.main{overflow:visible}.insp{grid-column:3;border:1px solid var(--ln);border-radius:12px;margin:0 clamp(12px,2vw,24px) 24px;overflow:visible}}
 @media(max-width:760px){.top{position:static}.app{display:block}.gut{display:none}.side{position:static;height:auto;border-bottom:1px solid var(--ln)}.insp{margin:0 12px 24px}}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--ln);position:sticky;top:0;background:var(--pn);z-index:4}
 .tabs button{border:0;background:none;padding:8px 2px;min-height:40px;color:var(--mut);border-bottom:2px solid transparent;font-size:13px;white-space:nowrap}
@@ -250,7 +251,7 @@ body.home .app{display:none}body:not(.home) #home{display:none}
 .rsz:hover::before,.rsz.on::before{background:var(--acc);width:72px}
 .pvcap{max-width:max(var(--stw),560px);margin:0 auto 12px;color:var(--mut);font-size:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .addbar{max-width:max(var(--stw),560px);margin:0 auto 10px;display:flex;flex-wrap:wrap;gap:6px;position:sticky;top:-16px;z-index:6;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);padding:10px 0;border-bottom:1px solid var(--ln)}
-@media(max-width:1180px){.addbar{top:53px}}@media(max-width:760px){.addbar{top:0}}
+@media(max-width:1180px){.addbar{top:var(--hd,53px)}}@media(max-width:760px){.addbar{top:0}}
 .addbar .bulkb{border-style:dashed;border-color:#c0397a;color:#c0397a;font-weight:700}
 .addbar button{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 11px;border:1px solid var(--ln);border-radius:99px;background:var(--pn);font-size:13px}
 .addbar button:hover{border-color:var(--c);color:var(--c)}
@@ -327,7 +328,7 @@ body.home .app{display:none}body:not(.home) #home{display:none}
 .pick button.none{background:var(--bg);color:var(--mut);font-size:12px}
 .pick:not(.plist) button.none span{position:static;background:none;color:inherit;font-size:12px;padding:0}
 .pkh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 6px;font-size:12px;color:var(--mut)}.pkh .seg2 button{min-height:26px}
-.pick.plist{grid-template-columns:1fr;gap:2px;max-height:300px;overflow:auto}
+.pick.plist{grid-template-columns:1fr;gap:2px;margin-bottom:24px}
 .pick.plist button{aspect-ratio:auto;display:flex;align-items:center;gap:8px;padding:4px 6px;border:1.5px solid transparent;border-radius:6px;background:transparent;color:var(--ink);text-align:left;min-height:32px}
 .pick.plist button:hover{background:var(--hov)}.pick.plist button.on{border-color:var(--acc);background:var(--sel)}
 .pick.plist button span{position:static;inset:auto;background:none;color:inherit;font-size:13px;padding:0;flex:1}
@@ -942,8 +943,12 @@ function renderLines(){const s=scene();
   :`<div class="empty">このシーンはまだ空です。上のボタンから「セリフ」や「背景」を追加しましょう。</div>`}
 
 function edgesOf(s){const e=[];s.c.forEach(c=>{if(c.t==='choice')(c.o||[]).forEach(o=>o.s&&e.push({to:o.s,l:o.x+(o.l&&lblName(o.s,o.l)?' ◆':'')}));else if(c.t==='jump'&&c.s)e.push({to:c.s,l:'ジャンプ'+(c.l&&lblName(c.s,c.l)?' ◆'+lblName(c.s,c.l):'')});else if(c.t==='if'&&c.s)e.push({to:c.s,l:'条件: '+flN(c.k)})});return e}
-function linear(s,base){const st={bg:base.bg,ch:JSON.parse(JSON.stringify(base.ch))};s.c.forEach(c=>{if(c.t==='bg')st.bg=c.a;else if((c.t==='show'||c.t==='say')&&c.c){const ch=CH(c.c);if(ch&&ch.sp.length){const p=st.ch[c.c];st.ch[c.c]={...(p||{}),e:c.e||(p&&p.e)||ch.sp[0].id,p:c.p||(p&&p.p)||ch.pos||'center'};if(c.t==='show'){if(c.sc!=null&&c.sc!=='')st.ch[c.c].sc=c.sc;if(c.rot!=null&&c.rot!=='')st.ch[c.c].rot=c.rot}}}else if(c.t==='hide'){if(!c.c)st.ch={};else delete st.ch[c.c]}});return st}
-function inherit(sid,d=0,seen=new Set()){if(d>8||seen.has(sid))return null;seen.add(sid);const p=P.scenes.find(s=>s.id!==sid&&!seen.has(s.id)&&edgesOf(s).some(e=>e.to===sid));if(!p)return null;return linear(p,inherit(p.id,d+1,seen)||{bg:'',ch:{}})}
+function linear(s,base,to){const st={bg:base.bg,ch:JSON.parse(JSON.stringify(base.ch))};let stop=false;s.c.forEach(c=>{if(stop)return;
+  /* 移動先へ向かう命令に来たらそこで止める（ジャンプで「立ち絵と画像を消す」なら立ち絵も消す） */
+  if(to&&((c.t==='jump'&&c.s===to)||(c.t==='if'&&c.s===to)||(c.t==='choice'&&(c.o||[]).some(o=>o.s===to)))){if(c.t==='jump'&&c.clr)st.ch={};stop=true;return}
+  if(c.t==='jump'){if(c.clr)st.ch={};stop=true;return}
+  if(c.t==='bg')st.bg=c.a;else if((c.t==='show'||c.t==='say')&&c.c){const ch=CH(c.c);if(ch&&ch.sp.length){const p=st.ch[c.c];st.ch[c.c]={...(p||{}),e:c.e||(p&&p.e)||ch.sp[0].id,p:c.p||(p&&p.p)||ch.pos||'center'};if(c.t==='show'){if(c.sc!=null&&c.sc!=='')st.ch[c.c].sc=c.sc;if(c.rot!=null&&c.rot!=='')st.ch[c.c].rot=c.rot}}}else if(c.t==='hide'){if(!c.c)st.ch={};else delete st.ch[c.c]}});return st}
+function inherit(sid,d=0,seen=new Set()){if(d>8||seen.has(sid))return null;seen.add(sid);const p=P.scenes.find(s=>s.id!==sid&&!seen.has(s.id)&&edgesOf(s).some(e=>e.to===sid));if(!p)return null;return linear(p,inherit(p.id,d+1,seen)||{bg:'',ch:{}},sid)}
 function renderPreview(){if(!curId)return;if(pv)pv.destroy();pv=VNEngine($('stage'),P,{mode:'preview'});const tt=pvTitle&&tab==='title';$('stage').classList.toggle('dragok',tt&&ADV());
   if(tt){pv.previewTitle();$('pvinfo').textContent=ADV()?'タイトル画面のプレビュー。重ねた画像や（座標配置オンなら）文字・ボタンをドラッグで動かせます':'タイトル画面のプレビュー（台本の行を選ぶと元の表示に戻ります）';return}
   pv.seek(curS,sel,inherit(curS));const c=cmd();$('pvinfo').textContent=c?`${sel+1}行目「${T[c.t][0]}」の時点の画面`:'行を選ぶと、その時点の画面が表示されます'}
