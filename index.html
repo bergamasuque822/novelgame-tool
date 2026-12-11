@@ -456,6 +456,7 @@ function VNEngine(root,P,opt){
   '.vn-gll button{font:inherit;font-size:1.6cqw;text-align:left;color:#fff;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);border-radius:.6cqw;padding:.7cqw 1cqw;cursor:pointer;display:flex;align-items:center;gap:.8cqw}'+
   '.vn-gll button.on{background:#fff;color:#111}.vn-gll i{font-style:normal;font-size:1cqw;background:#e0442f;color:#fff;border-radius:99px;padding:.1cqw .7cqw;margin-left:auto}'+
   '.vn-gld{flex:1;overflow:auto;background:rgba(255,255,255,.05);border-radius:1cqw;padding:2cqw 2.4cqw;font-size:1.7cqw;line-height:1.9;white-space:pre-wrap}.vn-gld h3{margin:0 0 .2cqw;font-size:2.4cqw}.vn-gld small{display:block;opacity:.6;font-size:1.3cqw;margin-bottom:1.4cqw}.vn-gle{opacity:.6;margin:auto;font-size:1.7cqw}'+
+  '.vn-glx{margin:2cqw 0 .6cqw;font-size:1.3cqw;letter-spacing:.2em;opacity:.65;border-top:1px solid rgba(255,255,255,.25);padding-top:1.2cqw}'+
   '.vn-cfg{display:grid;grid-template-columns:auto 1fr 5cqw;gap:2cqw 2.4cqw;align-items:center;max-width:60cqw;font-size:1.9cqw;margin-top:2cqw}.vn-cfg input{width:100%;accent-color:#fff;height:2cqw}.vn-cfg output{text-align:right;font-variant-numeric:tabular-nums}'+
   '.vn-menu button.vn-new::after{content:"";display:inline-block;width:.6cqw;height:.6cqw;border-radius:50%;background:#e0442f;margin-left:.4cqw;vertical-align:middle}'+
   '.vn-toast{position:absolute;z-index:12;left:0;right:0;margin:0 auto;width:max-content;max-width:92%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;writing-mode:horizontal-tb;top:4cqw;background:rgba(0,0,0,.75);padding:.6cqw 2cqw;border-radius:99px;font-size:1.5cqw;opacity:0;transition:opacity .3s;pointer-events:none}'+
@@ -545,7 +546,7 @@ function VNEngine(root,P,opt){
   var bgm={get paused(){return !bgCur||bgCur.paused()},play:function(){acWake();if(bgCur)bgCur.play();return null},pause:function(){bgStop(0)}};
   var KEY='vn-slots:'+(P.title||'game');
   function initFlags(){var f={};(P.flags||[]).forEach(function(x){f[x.id]=Number(x.v)||0});return f}
-  function reset(){st={s:'',i:0,f:initFlags(),bg:'',bgT:{},ch:{},im:{},bgm:'',bgmv:80,scr:{on:false,col:'#000000'},gl:[],gn:[]};chOut={};scr.style.transition='none';scr.style.opacity=0;logs=[];ended=false;busy=false;mid=false;clearTimeout(autoT);clearTimeout(waitT);clearTimeout(fadeT);clearInterval(typing);typing=null;
+  function reset(){st={s:'',i:0,f:initFlags(),bg:'',bgT:{},ch:{},im:{},bgm:'',bgmv:80,scr:{on:false,col:'#000000'},gl:[],gn:[],gx:[]};chOut={};scr.style.transition='none';scr.style.opacity=0;logs=[];ended=false;busy=false;mid=false;clearTimeout(autoT);clearTimeout(waitT);clearTimeout(fadeT);clearInterval(typing);typing=null;
     chl.innerHTML='';imB.innerHTML='';imF.innerHTML='';imgs={};ims={};bgs.forEach(function(b,i){b.style.transition='none';b.style.backgroundImage='none';b.style.transform='none';b.style.opacity=i?0:1;b.style.zIndex=i?1:0});bgi=0;void stage.offsetWidth;bgs.forEach(function(b){b.style.transition=''});
     box.style.display='none';chs.style.display='none';chs.innerHTML='';logv.style.display='none';sl.style.display='none'}
   function bgT(c){c=c||{};return {sc:num(c.sc,100),ox:num(c.ox,50),oy:num(c.oy,50)}}
@@ -677,11 +678,11 @@ function VNEngine(root,P,opt){
     for(var i=0;i<6;i++)(function(i){var d=arr[i],b=el('button','vn-slot',g);var th=el('i','',b);if(d&&d.bg&&A(d.bg))th.style.backgroundImage='url("'+A(d.bg)+'")';var w=el('div','',b),bb=el('b','',w);
       bb.textContent='No.'+(i+1)+(d?'　'+new Date(d.t).toLocaleString():'');var sp=el('span','',w);sp.textContent=d?(d.x||'（選択肢）'):'― 空き ―';
       if(m==='load'&&!d)b.disabled=true;
-      b.onclick=function(e){e.stopPropagation();if(m==='save'){var a=slots(),plain=units.map(function(u){return u.c!=null?u.c:u.b}).join('');a[i]={scr:st.scr,s:cur.s,i:cur.i,f:st.f,bg:st.bg,bgT:st.bgT,ch:st.ch,im:st.im,bgm:st.bgm,bgmv:st.bgmv,bgmxf:st.bgmxf,gl:st.gl,gn:st.gn,t:Date.now(),x:box.style.display==='none'?'':plain.slice(0,60)};
+      b.onclick=function(e){e.stopPropagation();if(m==='save'){var a=slots(),plain=units.map(function(u){return u.c!=null?u.c:u.b}).join('');a[i]={scr:st.scr,s:cur.s,i:cur.i,f:st.f,bg:st.bg,bgT:st.bgT,ch:st.ch,im:st.im,bgm:st.bgm,bgmv:st.bgmv,bgmxf:st.bgmxf,gl:st.gl,gn:st.gn,gx:st.gx,t:Date.now(),x:box.style.display==='none'?'':plain.slice(0,60)};
         try{localStorage.setItem(KEY,JSON.stringify(a));msg('No.'+(i+1)+' にセーブしました');openSlots('save')}catch(x){msg('セーブできませんでした')}}else if(d)load(d)}})(i)}
   function load(d){if(!d||!SC(d.s)){msg('このデータは読み込めません');return}
     if(titleBgm){bgm.pause();bgmId='';titleBgm=false}
-    reset();ov.style.display='none';buildMenu();menu.style.display='';st.f=Object.assign(initFlags(),d.f||{});setBg(d.bg,'none',0,d.bgT||{});if(d.scr&&d.scr.on)screenFx({mode:'out',col:d.scr.col},true);st.ch=d.ch||{};st.im=d.im||{};st.gl=(d.gl||[]).slice();st.gn=(d.gn||[]).slice();drawChars('');drawImgs();playBgm(d.bgm,d.bgmv,d.bgmxf);st.s=d.s;st.i=d.i;step();msg('ロードしました')}
+    reset();ov.style.display='none';buildMenu();menu.style.display='';st.f=Object.assign(initFlags(),d.f||{});setBg(d.bg,'none',0,d.bgT||{});if(d.scr&&d.scr.on)screenFx({mode:'out',col:d.scr.col},true);st.ch=d.ch||{};st.im=d.im||{};st.gl=(d.gl||[]).slice();st.gn=(d.gn||[]).slice();st.gx=(d.gx||[]).slice();drawChars('');drawImgs();playBgm(d.bgm,d.bgmv,d.bgmxf);st.s=d.s;st.i=d.i;step();msg('ロードしました')}
   function title(prev){if(prev){inst=true;root.classList.add('vn-inst')}reset();if(!prev){bgm.pause();bgmId=''}menu.style.display='none';ov.innerHTML='';ov.className='vn-title vn-tp-'+(TT.pos||'center');
     var ti=TT.img&&A(TT.img),dm=num(TT.dim,0)/100;ov.style.background='';ov.style.backgroundColor='#0b0b10';
     ov.style.backgroundImage=ti?'linear-gradient(rgba(0,0,0,'+dm+'),rgba(0,0,0,'+dm+')),url("'+ti+'")':'none';ov.style.backgroundSize='cover';ov.style.backgroundPosition='center';ov.style.display='flex';
@@ -705,13 +706,15 @@ function VNEngine(root,P,opt){
   function GL(){return ((P.notes&&P.notes.gloss)||[]).filter(function(g){return g.show!=='hidden'&&(g.w||'').trim()})}
   function glOpen(g){return g.show==='start'||st.gl.indexOf(g.id)>=0}
   function glDot(){if(btnG)btnG.classList.toggle('vn-new',st.gn.length>0)}
-  function addGloss(c){var g=GL().filter(function(x){return x.id===c.k})[0];if(!g)return;if(st.gl.indexOf(g.id)<0){st.gl.push(g.id);if(g.show!=='start'&&st.gn.indexOf(g.id)<0)st.gn.push(g.id);if(GS.on&&c.n!==false&&!inst&&!skip)msg('用語集に「'+g.w+'」が追加されました')}glDot()}
+  function addGloss(c){var g=GL().filter(function(x){return x.id===c.k})[0];if(!g)return;var nw=st.gl.indexOf(g.id)<0,mx=!!(c.m&&g.x&&st.gx.indexOf(g.id)<0);
+    if(nw)st.gl.push(g.id);if(mx)st.gx.push(g.id);if((nw&&g.show!=='start')||mx){if(st.gn.indexOf(g.id)<0)st.gn.push(g.id)}
+    if(GS.on&&c.n!==false&&!inst&&!skip&&(nw||mx))msg(nw?'用語集に「'+g.w+'」が追加されました':'用語集の「'+g.w+'」に追記されました');glDot()}
   function rubyHTML(w,r){var d=document.createElement('span');if(r){var rb=el('ruby','',d);rb.textContent=w;var rt=el('rt','',rb);rt.textContent=r}else d.textContent=w;return d.innerHTML}
   function openGloss(){stopSkip();clearTimeout(autoT);sl.innerHTML='';sl.style.display='flex';var h=el('div','vn-slh',sl),t=el('span','',h);t.textContent=GS.name||'用語集';btn('閉じる',function(){sl.style.display='none'},h);
     var list=GL().filter(glOpen).sort(function(a,b){return (a.r||a.w).localeCompare(b.r||b.w,'ja')}),body=el('div','vn-glb',sl);
     if(!list.length){el('p','vn-gle',body).textContent='まだ登録されている用語はありません';return}
     var L1=el('div','vn-gll',body),D=el('div','vn-gld',body),bs=[];
-    function show(i){var g=list[i];bs.forEach(function(b,j){b.classList.toggle('on',j===i)});D.innerHTML='';var h3=el('h3','',D);h3.innerHTML=rubyHTML(g.w,g.r);el('div','',D).textContent=g.d||'（説明はまだありません）';
+    function show(i){var g=list[i];bs.forEach(function(b,j){b.classList.toggle('on',j===i)});D.innerHTML='';var h3=el('h3','',D);h3.innerHTML=rubyHTML(g.w,g.r);el('div','',D).textContent=g.d||'（説明はまだありません）';if(g.x&&st.gx.indexOf(g.id)>=0){var xh=el('div','vn-glx',D);xh.textContent='追記';el('div','',D).textContent=g.x}
       var k=st.gn.indexOf(g.id);if(k>=0){st.gn.splice(k,1);var b=bs[i].querySelector('i');if(b)b.remove();glDot()}}
     list.forEach(function(g,i){var b=el('button','',L1);var sp=el('span','',b);sp.textContent=g.w;if(st.gn.indexOf(g.id)>=0)el('i','',b).textContent='NEW';b.onclick=function(e){e.stopPropagation();show(i)};bs.push(b)});
     var first=0;list.some(function(g,i){if(st.gn.indexOf(g.id)>=0){first=i;return true}});show(first)}
@@ -983,7 +986,7 @@ function summary(c){const ch=CH(c.c);switch(c.t){
   case 'if':{const f=FL(c.k);const cond=f&&f.ty==='bool'?`${esc(f.n)} が ${Number(c.v)?'ON':'OFF'}`:`${esc(flN(c.k))} ${esc(c.v)} ${CMPL[c.cmp]||''}`;return `<span class="t">もし ${cond} なら</span>${goBtn(c.s,c.l)}`}
   case 'flag':{const f=FL(c.k);return `<span class="t">${f&&f.ty==='bool'?`${esc(f.n)} を ${Number(c.v)?'ON':'OFF'} にする`:`${esc(flN(c.k))} ${c.op==='='?'を '+esc(c.v)+' にする':(c.op==='-'?'から ':'に ')+esc(c.v)+(c.op==='-'?' 引く':' 足す')}`}</span>`}
   case 'wait':return `<span class="t">${(Number(c.ms)||0)/1000} 秒待つ</span>`;
-  case 'gloss':{const g=GLS(c.k);return `<span class="t">${g?'「'+esc(g.w||'（名前なし）')+'」を用語集に追加':'<span class="warn">用語が選ばれていません</span>'}${c.n===false?'・お知らせなし':''}</span>`}
+  case 'gloss':{const g=GLS(c.k);return `<span class="t">${g?'「'+esc(g.w||'（名前なし）')+'」を用語集に追加'+(c.m&&g.x?'（追記も）':''):'<span class="warn">用語が選ばれていません</span>'}${c.n===false?'・お知らせなし':''}</span>`}
   default:return `<span class="t">ゲームを終了（エンディング）</span>`}}
 const broken=s=>s.c.some(c=>(c.t==='jump'&&!SC(c.s))||(c.t==='if'&&!SC(c.s))||(c.t==='choice'&&(c.o||[]).some(o=>!SC(o.s))));
 
@@ -1081,6 +1084,7 @@ function renderPanel(){const p=$('panel');if(!curId)return;
       (N.gloss.length?'':'<div class="empty" style="padding:18px">まだ用語がありません</div>')+
       (lv?N.gloss.slice().sort((a,b)=>(a.r||a.w||'').localeCompare(b.r||b.w||'','ja')):N.gloss).map(g=>{if(lv&&L.memoOpen!==g.id)return lrow('gloss',g,esc(g.w||'（名前なし）')+(g.show==='start'?' <small>最初から</small>':g.show==='hidden'?' <small>非表示</small>':''),oneLine(g.d));const u=P.scenes.reduce((n,sc)=>n+sc.c.filter(c=>c.t==='gloss'&&c.k===g.id).length,0);return `<div class="card nt">${lv?`<div style="text-align:right;margin:-4px 0 4px"><button class="sm" data-act="memoOpen" data-id="${g.id}">一覧に戻す</button></div>`:''}<div class="row2"><label class="fld"><span>用語</span><input type="text" data-nt="gloss" data-id="${g.id}" data-k="w" value="${esc(g.w||'')}"></label><label class="fld"><span>ふりがな</span><input type="text" data-nt="gloss" data-id="${g.id}" data-k="r" value="${esc(g.r||'')}" placeholder="並び順にも使います"></label></div>
         <label class="fld"><span>説明</span><textarea rows="2" data-nt="gloss" data-id="${g.id}" data-k="d" placeholder="この用語の意味・設定">${esc(g.d||'')}</textarea></label>
+        <label class="fld"><span>追記（任意・あとで解放）</span><textarea rows="1" data-nt="gloss" data-id="${g.id}" data-k="x" placeholder="物語が進んで分かること（ネタバレなど）">${esc(g.x||'')}</textarea></label>
         <label class="fld"><span>遊ぶ人への見せ方</span><select data-nt="gloss" data-id="${g.id}" data-k="show">${Object.keys(GSHOW).map(k=>opt(k,GSHOW[k],g.show||'event')).join('')}</select></label>
         <div><div style="display:flex;gap:6px;align-items:center;justify-content:space-between"><span class="hint" style="margin:0">${g.show==='event'||!g.show?(u?`追加の行 ${u}か所`:'<span class="warn">追加の行なし</span>'):''}</span><button class="sm dng" data-act="delNt" data-k="gloss" data-id="${g.id}">削除</button></div></div></div>`}).join('')}
     else if(mt==='free'){h+=`<label class="fld"><span>自由メモ（ゲームには入りません）</span><textarea rows="14" data-nt="free" placeholder="構想・伏線・やることリストなど">${esc(N.free||'')}</textarea></label>`}
@@ -1237,7 +1241,9 @@ function renderInsp(){const c=cmd(),el=$('insp');if(!curId)return;
       <button class="sm" data-act="newGloss" style="margin-bottom:12px">＋ 新しい用語を作って選ぶ</button>
       ${g?`<div class="card" style="padding:10px 12px"><div class="row2"><label class="fld"><span>用語</span><input type="text" data-gl="${g.id}" data-gk="w" value="${esc(g.w||'')}"></label><label class="fld"><span>ふりがな（並び順にも使います）</span><input type="text" data-gl="${g.id}" data-gk="r" value="${esc(g.r||'')}"></label></div>
       <label class="fld"><span>説明</span><textarea rows="3" data-gl="${g.id}" data-gk="d">${esc(g.d||'')}</textarea></label>
+      <label class="fld"><span>追記（任意）</span><textarea rows="2" data-gl="${g.id}" data-gk="x" placeholder="物語が進んで分かること">${esc(g.x||'')}</textarea></label>
       <label class="fld"><span>遊ぶ人への見せ方</span><select data-gl="${g.id}" data-gk="show">${Object.keys(GSHOW).map(k=>opt(k,GSHOW[k],g.show||'event')).join('')}</select></label></div>`:''}
+      ${g&&g.x?`<label class="chk"><input type="checkbox" data-k="m"${c.m?' checked':''}>追記も解放する（すでに追加済みなら追記だけを解放）</label>`:''}
       <label class="chk"><input type="checkbox" data-k="n"${c.n!==false?' checked':''}>「用語集に追加されました」のお知らせを出す</label>
       <p class="ex">この行を通ると、遊ぶ人の用語集にこの用語が加わります（新しい用語には NEW の印が付きます）。用語はメモ欄の「用語集」でもまとめて編集できます。${P.settings.gloss&&P.settings.gloss.on?'':'<br><b>いまは遊ぶときの用語集がオフです。</b>メモ欄の「用語集」でオンにできます。'}</p>`;break}
     case 'wait':{const w=Number(c.ms)||0;h+=`<label class="fld"><span>待つ時間<output>${w/1000}秒</output></span><input type="range" min="0" max="10000" step="100" value="${Math.min(w,10000)}" data-k="ms" data-u="秒" data-div="1000" data-sync></label><label class="fld"><span>ミリ秒で入力（10秒より長いときも）</span><input type="number" min="0" step="100" data-k="ms" value="${esc(c.ms)}" data-sync></label>`;break}
