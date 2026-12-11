@@ -457,8 +457,8 @@ function VNEngine(root,P,opt){
   '.vn-gll button.on{background:#fff;color:#111}.vn-gll i{font-style:normal;font-size:1cqw;background:#e0442f;color:#fff;border-radius:99px;padding:.1cqw .7cqw;margin-left:auto}'+
   '.vn-gld{flex:1;overflow:auto;background:rgba(255,255,255,.05);border-radius:1cqw;padding:2cqw 2.4cqw;font-size:1.7cqw;line-height:1.9;white-space:pre-wrap}.vn-gld h3{margin:0 0 .2cqw;font-size:2.4cqw}.vn-gld small{display:block;opacity:.6;font-size:1.3cqw;margin-bottom:1.4cqw}.vn-gle{opacity:.6;margin:auto;font-size:1.7cqw}'+
   '.vn-cfg{display:grid;grid-template-columns:auto 1fr 5cqw;gap:2cqw 2.4cqw;align-items:center;max-width:60cqw;font-size:1.9cqw;margin-top:2cqw}.vn-cfg input{width:100%;accent-color:#fff;height:2cqw}.vn-cfg output{text-align:right;font-variant-numeric:tabular-nums}'+
-  '.vn-menu button.dot::after{content:"";display:inline-block;width:.6cqw;height:.6cqw;border-radius:50%;background:#e0442f;margin-left:.4cqw;vertical-align:middle}'+
-  '.vn-toast{position:absolute;z-index:12;left:50%;top:4cqw;transform:translateX(-50%);background:rgba(0,0,0,.75);padding:.6cqw 2cqw;border-radius:99px;font-size:1.5cqw;opacity:0;transition:opacity .3s;pointer-events:none}'+
+  '.vn-menu button.vn-new::after{content:"";display:inline-block;width:.6cqw;height:.6cqw;border-radius:50%;background:#e0442f;margin-left:.4cqw;vertical-align:middle}'+
+  '.vn-toast{position:absolute;z-index:12;left:0;right:0;margin:0 auto;width:max-content;max-width:92%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;writing-mode:horizontal-tb;top:4cqw;background:rgba(0,0,0,.75);padding:.6cqw 2cqw;border-radius:99px;font-size:1.5cqw;opacity:0;transition:opacity .3s;pointer-events:none}'+
   '.vn-inst *{transition:none!important;animation:none!important}.vn-pv .vn-stage{cursor:default}';
   if(!document.getElementById('vn-css')){var cs=document.createElement('style');cs.id='vn-css';cs.textContent=CSS;document.head.appendChild(cs)}
   var F={gothic:"'Zen Kaku Gothic New',sans-serif",mincho:"'Zen Old Mincho',serif",round:"'M PLUS Rounded 1c',sans-serif",shippori:"'Shippori Mincho',serif",dela:"'Dela Gothic One',sans-serif",decol:"'Kaisei Decol',serif",yusei:"'Yusei Magic',sans-serif",hachi:"'Hachi Maru Pop',cursive",rock:"'RocknRoll One',sans-serif",klee:"'Klee One',cursive"};
@@ -704,7 +704,7 @@ function VNEngine(root,P,opt){
   var GS=S.gloss||{},btnG=null;
   function GL(){return ((P.notes&&P.notes.gloss)||[]).filter(function(g){return g.show!=='hidden'&&(g.w||'').trim()})}
   function glOpen(g){return g.show==='start'||st.gl.indexOf(g.id)>=0}
-  function glDot(){if(btnG)btnG.classList.toggle('dot',st.gn.length>0)}
+  function glDot(){if(btnG)btnG.classList.toggle('vn-new',st.gn.length>0)}
   function addGloss(c){var g=GL().filter(function(x){return x.id===c.k})[0];if(!g)return;if(st.gl.indexOf(g.id)<0){st.gl.push(g.id);if(g.show!=='start'&&st.gn.indexOf(g.id)<0)st.gn.push(g.id);if(GS.on&&c.n!==false&&!inst&&!skip)msg('用語集に「'+g.w+'」が追加されました')}glDot()}
   function rubyHTML(w,r){var d=document.createElement('span');if(r){var rb=el('ruby','',d);rb.textContent=w;var rt=el('rt','',rb);rt.textContent=r}else d.textContent=w;return d.innerHTML}
   function openGloss(){stopSkip();clearTimeout(autoT);sl.innerHTML='';sl.style.display='flex';var h=el('div','vn-slh',sl),t=el('span','',h);t.textContent=GS.name||'用語集';btn('閉じる',function(){sl.style.display='none'},h);
