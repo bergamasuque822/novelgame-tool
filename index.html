@@ -582,7 +582,7 @@ function VNEngine(root,P,opt){
           var xf=o.fi!=null&&o.fi!==''?num(o.fi,fd):Math.max(num(im._fi,0),fd);if(!isNew&&!appear&&old&&!inst&&!skip&&xf&&!im._wait&&!im._gh){var gh=im.cloneNode();gh.removeAttribute('data-drag');gh.style.transition='none';gh.style.opacity=1;gh.style.pointerEvents='none';chl.insertBefore(gh,im.nextSibling);im._gh=gh;
             im.src=src;whenReady(im,function(){im._gh=null;requestAnimationFrame(function(){requestAnimationFrame(function(){gh.style.transition='opacity '+xf+'ms ease';gh.style.opacity=0;setTimeout(function(){gh.remove()},xf+60)})})})}
           else im.src=src}im.style.visibility=''}else im.style.visibility='hidden';
-      im.style.left=(POS[o.p]||50)+'%';im.style.height=(c.sc||90)+'%';im.style.transform=tf;im.style.zIndex=spk===id?2:1;
+      im.style.left=(POS[o.p]||50)+'%';im.style.height=((c.sc||90)*num(S.chs,100)/100)+'%';im.style.transform=tf;im.style.zIndex=spk===id?2:1;
       im.style.filter=S.dim&&spk&&spk!==id?'brightness(.55)':'';
       if((isNew||appear)&&im._wait){/* 画像の読み込みが終わってからフェードを始める */
         var go1=function(){if(im._gone||!im._wait)return;im._wait=false;requestAnimationFrame(function(){requestAnimationFrame(function(){if(im._gone)return;im.style.transition=im._tr;im.style.opacity=1})})};
@@ -1164,6 +1164,7 @@ function renderPanel(){const p=$('panel');if(!curId)return;
     <div class="pzchips">${String(S.pzc||'').split(/[\s　]+/).filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join('')||'<em>止める文字がありません</em>'}</div>
     <p class="ex">「……」「――」のように複数の文字を並べると、ひとまとまりで扱います（途中では止まりません）。同じ記号が続くときも、続き終わったところで1回だけ止まります。止めた直後の閉じかっこ（」』）など）までは一緒に表示します。セリフごとに「止める／止めない」も選べます。</p>`:''}`:''}
     ${rng('立ち絵が出入りする時間','fadeMs',S.fadeMs,0,2000,'ms',50)}
+    ${ADV()?`${rng('キャラの大きさ（全体） <span class="advt">上級者</span>','chs',S.chs??100,30,200,'%',5)}<p class="ex" style="margin-top:-4px">すべてのキャラの立ち絵をまとめて拡大・縮小します。キャラごとの「大きさ」や、表示イベントの拡大率に掛け合わせて反映されます。</p>`:''}
     <label class="chk"><input type="checkbox" data-s="dim"${S.dim?' checked':''}>話していないキャラを暗くする</label>
     <div class="sec">テキストボックス</div>
     <div class="fld"><span>配置</span></div><div class="posg" style="grid-template-columns:repeat(3,1fr)">${[['bottom','下'],['center','中央'],['top','上']].map(([v,l])=>`<button data-tbpos="${v}" class="${(tb.pos||'bottom')===v?'on':''}">${l}</button>`).join('')}</div>
