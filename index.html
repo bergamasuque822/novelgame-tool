@@ -464,7 +464,7 @@ function VNEngine(root,P,opt){
   if(!document.getElementById('vn-css')){var cs=document.createElement('style');cs.id='vn-css';cs.textContent=CSS;document.head.appendChild(cs)}
   var F={gothic:"'Zen Kaku Gothic New',sans-serif",mincho:"'Zen Old Mincho',serif",round:"'M PLUS Rounded 1c',sans-serif",shippori:"'Shippori Mincho',serif",dela:"'Dela Gothic One',sans-serif",decol:"'Kaisei Decol',serif",yusei:"'Yusei Magic',sans-serif",hachi:"'Hachi Maru Pop',cursive",rock:"'RocknRoll One',sans-serif",klee:"'Klee One',cursive"};
   var EASE={linear:'linear',ease:'ease','in':'ease-in',out:'ease-out',inout:'ease-in-out',bounce:'cubic-bezier(.34,1.56,.64,1)',back:'cubic-bezier(.68,-0.55,.27,1.55)'};
-  var S=P.settings,TB=S.tb,TT=S.title||{},POS={left:22,center:50,right:78};
+  var S=P.settings,TB=S.tb,TT=S.title||{},POS={left:22,center:50,right:78,lleft:13,lmid:37,rmid:63,rright:87};
   var FD=function(){var v=Number(S.fadeMs);return isNaN(v)?400:v};
   var A=function(id){var a=P.assets.find(function(x){return x.id===id});return a?a.data:''};
   var CH=function(id){return P.characters.find(function(c){return c.id===id})};
@@ -568,10 +568,16 @@ function VNEngine(root,P,opt){
     Object.keys(seen).forEach(function(id){var d=A(id);if(!d)return;var i=new Image();i.src=d;pre.push(i);if(i.decode)i.decode().catch(function(){})})}
   function drawChars(spk){var fd=FD();
     Object.keys(imgs).forEach(function(id){if(!st.ch[id]){var im=imgs[id],od=num(chOut[id],fd);delete imgs[id];delete chOut[id];im._gone=true;if(inst||skip||!od)im.remove();else{im.style.transition='opacity '+od+'ms ease';im.style.opacity=0;setTimeout(function(){im.remove()},od+50)}}});
+    /* 自動配置：画面に出ているキャラの数に合わせて、重ならないように等間隔に並べる（左右の順は指定した位置の順） */
+    var LAY={};if(S.autoPos){var vis=Object.keys(st.ch).filter(function(id){var c=CH(id);if(!c)return false;var o=st.ch[id];var sp=c.sp.find(function(s){return s.id===o.e})||c.sp[0];return !!(sp&&sp.a&&A(sp.a))});
+      vis=vis.map(function(id,k){return {id:id,x:(POS[st.ch[id].p]||50)+k*.001}}).sort(function(a,b){return a.x-b.x});
+      var SL={1:[50],2:[30,70],3:[19,50,81],4:[13,37,63,87],5:[10,30,50,70,90]}[vis.length];
+      vis.forEach(function(v,k){LAY[v.id]=SL?SL[k]:(100*(k+.5)/vis.length)})}
+    var PX=function(id,o){return LAY[id]!=null?LAY[id]:(POS[o.p]||50)};
     Object.keys(st.ch).forEach(function(id){var c=CH(id);if(!c)return;var o=st.ch[id];var sp=c.sp.find(function(s){return s.id===o.e})||c.sp[0];var src=sp?A(sp.a):'';
       var d=inst||skip?0:num(o.dur,fd),ez=EASE[o.ease]||'ease',tf='translateX(-50%) scale('+(num(o.sc,100)/100)+') rotate('+num(o.rot,0)+'deg)';
       var im=imgs[id],isNew=!im;
-      if(isNew){im=el('img','vn-ch',chl);im.alt='';imgs[id]=im;im._fi=(inst||skip)?0:num(o.fi,fd);im.style.transition='none';im.style.left=(POS[o.p]||50)+'%';im.style.transform=tf;im.style.opacity=im._fi?0:1;im._wait=!!im._fi}
+      if(isNew){im=el('img','vn-ch',chl);im.alt='';imgs[id]=im;im._fi=(inst||skip)?0:num(o.fi,fd);im.style.transition='none';im.style.left=PX(id,o)+'%';im.style.transform=tf;im.style.opacity=im._fi?0:1;im._wait=!!im._fi}
       /* フェードの時間は登場したときの値を使い続ける（直後のセリフで上書きしない） */
       var tr=(inst||skip)?'none':'opacity '+im._fi+'ms ease,left '+d+'ms '+ez+',transform '+d+'ms '+ez+',filter .3s ease';
       var old=im.getAttribute('src');
@@ -582,7 +588,7 @@ function VNEngine(root,P,opt){
           var xf=o.fi!=null&&o.fi!==''?num(o.fi,fd):Math.max(num(im._fi,0),fd);if(!isNew&&!appear&&old&&!inst&&!skip&&xf&&!im._wait&&!im._gh){var gh=im.cloneNode();gh.removeAttribute('data-drag');gh.style.transition='none';gh.style.opacity=1;gh.style.pointerEvents='none';chl.insertBefore(gh,im.nextSibling);im._gh=gh;
             im.src=src;whenReady(im,function(){im._gh=null;requestAnimationFrame(function(){requestAnimationFrame(function(){gh.style.transition='opacity '+xf+'ms ease';gh.style.opacity=0;setTimeout(function(){gh.remove()},xf+60)})})})}
           else im.src=src}im.style.visibility=''}else im.style.visibility='hidden';
-      im.style.left=(POS[o.p]||50)+'%';im.style.height=((c.sc||90)*num(S.chs,100)/100)+'%';im.style.transform=tf;im.style.zIndex=spk===id?2:1;
+      im.style.left=PX(id,o)+'%';im.style.height=((c.sc||90)*num(S.chs,100)/100)+'%';im.style.transform=tf;im.style.zIndex=spk===id?2:1;
       im.style.filter=S.dim&&spk&&spk!==id?'brightness(.55)':'';
       if((isNew||appear)&&im._wait){/* 画像の読み込みが終わってからフェードを始める */
         var go1=function(){if(im._gone||!im._wait)return;im._wait=false;requestAnimationFrame(function(){requestAnimationFrame(function(){if(im._gone)return;im.style.transition=im._tr;im.style.opacity=1})})};
@@ -961,7 +967,7 @@ const taObs=new MutationObserver(ms=>{ms.forEach(m=>m.target.querySelectorAll&&m
 /* ---------- 命令の定義 ---------- */
 const T={say:['セリフ','#e0442f'],show:['立ち絵表示','#2f6fd6'],hide:['立ち絵退場','#2f6fd6'],bg:['背景','#15786a'],screen:['画面フェード','#5a4bb5'],win:['ウィンドウ消去','#5a4bb5'],img:['画像表示','#c0397a',1],imgoff:['画像消去','#c0397a',1],bgm:['BGM','#8a4fd0'],se:['効果音','#8a4fd0'],amb:['環境音','#8a4fd0'],
   choice:['選択肢','#d47300'],jump:['ジャンプ','#d47300'],if:['条件分岐','#d47300'],label:['ラベル','#15786a'],flag:['フラグ','#4b8a2a'],gloss:['用語の追加','#2a7a9a',1],wait:['待機','#7a7a80'],end:['終了','#55555c']};
-const POSL={'':'そのまま',left:'左',center:'中央',right:'右'};
+const POSL={'':'そのまま',left:'左',center:'中央',right:'右',lleft:'左端',lmid:'左寄り',rmid:'右寄り',rright:'右端'};
 const CMPL={'>=':'以上','<=':'以下','==':'と等しい','!=':'と違う','>':'より大きい','<':'より小さい'};
 function newCmd(t){const c0=P.characters[0],f0=P.flags[0];switch(t){
   case 'say':{const p=scene().c.slice(0,sel+1).reverse().find(c=>c.t==='say');return {t,c:p?p.c:'',e:'',p:'',x:'',pz:''}}
@@ -1084,7 +1090,7 @@ function renderPanel(){const p=$('panel');if(!curId)return;
     P.characters.map(c=>{const o=openCh.has(c.id),a0=c.sp[0]&&AS(c.sp[0].a);return `<div class="card ch"><button class="chh" data-act="toggleCh" data-id="${c.id}" aria-expanded="${o}"><span class="car${o?' open':''}"></span><span class="av" style="${a0?`background-image:url('${a0.data}')`:''}"></span><b><span class="nmchip" style="background:${esc(c.col)};color:${esc(c.fg||'#fff')}">${nameHTML(c)}</span></b><span class="ct">${c.sp.length}表情</span></button>
       ${o?`<div class="chb"><div class="row2"><label class="fld"><span>名前</span><input type="text" data-ch="${c.id}" data-k="n" value="${esc(c.n)}"></label><label class="fld"><span>名前のふりがな（任意）</span><input type="text" data-ch="${c.id}" data-k="ruby" value="${esc(c.ruby||'')}" placeholder="例：はる"></label></div>
       <div class="row2"><label class="fld"><span>名前の文字色</span><input type="color" data-ch="${c.id}" data-k="fg" value="${esc(c.fg||'#ffffff')}"></label><label class="fld"><span>名前欄の背景色</span><input type="color" data-ch="${c.id}" data-k="col" value="${esc(c.col)}"></label></div>
-      <div class="row2"><label class="fld"><span>標準の位置</span><select data-ch="${c.id}" data-k="pos">${['left','center','right'].map(v=>opt(v,POSL[v],c.pos)).join('')}</select></label>
+      <div class="row2"><label class="fld"><span>標準の位置</span><select data-ch="${c.id}" data-k="pos">${['left','center','right','lleft','lmid','rmid','rright'].map(v=>opt(v,POSL[v],c.pos)).join('')}</select></label>
       <label class="fld"><span>大きさ<output>${c.sc}%</output></span><input type="range" min="30" max="130" value="${c.sc}" data-ch="${c.id}" data-k="sc" data-u="%"></label></div>
       <div class="sec">表情・立ち絵<button class="sm" data-act="addSp" data-id="${c.id}">＋ 表情</button></div>
       ${c.sp.map(s=>{const a=AS(s.a);return `<div class="sp"><span class="av" style="${a?`background-image:url('${a.data}')`:''}"></span><div class="cols"><input type="text" data-ch="${c.id}" data-sp="${s.id}" data-k="l" value="${esc(s.l)}" aria-label="表情名"><select data-ch="${c.id}" data-sp="${s.id}" data-k="a" aria-label="画像">${imgOpts(s.a)}</select><label class="upl">画像をアップロード<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden data-upsp="${s.id}" data-ch="${c.id}"></label></div><button class="ibtn" data-act="delSp" data-id="${c.id}" data-sp="${s.id}" aria-label="表情を削除">✕</button></div>`}).join('')||'<p class="hint">表情がありません（名前だけのキャラとしても使えます）</p>'}
@@ -1182,6 +1188,7 @@ function renderPanel(){const p=$('panel');if(!curId)return;
     ${rng('立ち絵が出入りする時間','fadeMs',S.fadeMs,0,2000,'ms',50)}
     ${ADV()?`${rng('キャラの大きさ（全体） <span class="advt">上級者</span>','chs',S.chs??100,30,200,'%',5)}<p class="ex" style="margin-top:-4px">すべてのキャラの立ち絵をまとめて拡大・縮小します。キャラごとの「大きさ」や、表示イベントの拡大率に掛け合わせて反映されます。</p>`:''}
     <label class="chk"><input type="checkbox" data-s="dim"${S.dim?' checked':''}>話していないキャラを暗くする</label>
+    <label class="chk"><input type="checkbox" data-s="autoPos"${S.autoPos?' checked':''}>キャラを自動で並べる（重ならないように）</label><p class="ex" style="margin-top:-4px">画面に出ている人数に合わせて、キャラを等間隔に並べ直します。左右の順番は、それぞれに指定した位置の順です。</p>
     <div class="sec">テキストボックス</div>
     <div class="fld"><span>配置</span></div><div class="posg" style="grid-template-columns:repeat(3,1fr)">${[['bottom','下'],['center','中央'],['top','上']].map(([v,l])=>`<button data-tbpos="${v}" class="${(tb.pos||'bottom')===v?'on':''}">${l}</button>`).join('')}</div>
     <div class="row2">${rng('幅','tb.w',tb.w,40,100,'%')}${rng('端からの距離','tb.off',tb.off,0,30,'%',.5)}</div>
@@ -1204,7 +1211,7 @@ const spOpts=(ch,s)=>ch?ch.sp.map(x=>opt(x.id,x.l,s)).join(''):'';
 const audOpts=(s,none)=>opt('',none,s)+auds().map(a=>opt(a.id,a.name,s)).join('');
 const flOpts=s=>opt('','（選択）',s)+P.flags.map(f=>opt(f.id,f.n,s)).join('');
 const easeOpts=s=>Object.keys(EASEL).map(k=>opt(k,EASEL[k],s||'ease')).join('');
-const posG=(v,allowKeep)=>`<div class="posg">${(allowKeep?['','left','center','right']:['left','center','right']).map(p=>`<button data-pos="${p}" class="${(v||'')===p?'on':''}">${POSL[p]}</button>`).join('')}</div>`;
+const posG=(v,allowKeep)=>`<div class="posg">${(allowKeep?['','left','center','right','lleft','lmid','rmid','rright']:['left','center','right','lleft','lmid','rmid','rright']).map(p=>`<button data-pos="${p}" class="${(v||'')===p?'on':''}">${POSL[p]}</button>`).join('')}</div>`;
 const rngK=(lab,k,v,min,max,u,step=1)=>`<label class="fld"><span>${lab}<output>${v??''}${u}</output></span><input type="range" min="${min}" max="${max}" step="${step}" value="${v??''}" data-k="${k}" data-u="${u}"></label>`;
 function tgt(o){const c=cmd(),t=o!=null?c.o[o]:c,oa=o!=null?` data-o="${o}"`:'';
   return `<div class="tg"><select class="inp" data-k="s"${oa} aria-label="移動先シーン">${scOpts(t.s)}</select><select class="inp" data-k="l"${oa} aria-label="シーン内の位置"${SC(t.s)?'':' disabled'}>${lbOpts(t.s,t.l)}</select>
