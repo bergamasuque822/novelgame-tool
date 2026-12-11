@@ -894,6 +894,11 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
 /* ---------- レイアウト（ドラッグで幅変更・配置・上級者モード） ---------- */
 const LK='novel-maker-layout',LD={lw:280,rw:340,stw:860,lay:'std',adv:false,asView:'grid',as:{bg:true,img:true,audio:true}};let L=JSON.parse(JSON.stringify(LD));try{Object.assign(L,JSON.parse(localStorage.getItem(LK)||'{}'))}catch(e){}
 const ADV=()=>!!L.adv;
+/* セリフの中で「特定の文字で停止」にかかる回数（ゲーム側の calcStops と同じ判定） */
+function pzHits(x){const tk=String(P.settings.pzc==null?'、':P.settings.pzc).split(/[\s　]+/).filter(Boolean).sort((a,b)=>b.length-a.length);if(!tk.length||!x)return 0;
+  const u=[...plain(x)],close='」』）)】〉》"\'”’';let n=0;const at=(i,t)=>{for(let k=0;k<t.length;k++)if(u[i+k]!==t[k])return false;return true};
+  for(let i=0;i<u.length-1;i++){const t=tk.find(t=>at(i,t));if(!t)continue;let j=i+t.length;for(;;){const t2=tk.find(q=>at(j,q)&&(q===t||q[0]===t[t.length-1]));if(!t2)break;j+=t2.length}
+    const lc=t[t.length-1];if([...t].every(c=>c===lc))while(j<u.length&&u[j]===lc)j++;while(j<u.length&&close.includes(u[j]))j++;if(j<u.length)n++;i=j-1}return n}
 const GLS=id=>((P.notes&&P.notes.gloss)||[]).find(g=>g.id===id);
 const GSHOW={start:'最初から見られる',event:'「用語の追加」で解放',hidden:'遊ぶ人には見せない（メモ用）'};
 function applyL(){const a=$('app');a.style.setProperty('--lw',L.lw+'px');a.style.setProperty('--rw',L.rw+'px');document.documentElement.style.setProperty('--stw',L.stw+'px');
@@ -962,7 +967,7 @@ const nameHTML=c=>c.n?(c.ruby?`<ruby>${esc(c.n)}<rt>${esc(c.ruby)}</rt></ruby>`:
 const plain=s=>String(s||'').replace(/[｜|]([^｜|《\n]+)《[^》\n]+》/g,'$1').replace(/([一-鿿㐀-䶿々〆ヵヶ]+)《[^》\n]+》/g,'$1');
 function curExpr(c){if(!c.c)return '';const s=scene(),i=s.c.indexOf(c);for(let j=i-1;j>=0;j--){const x=s.c[j];if((x.t==='say'||x.t==='show')&&x.c===c.c&&x.e)return x.e}return ''}
 function summary(c){const ch=CH(c.c);switch(c.t){
-  case 'say':{const sp=spOf(ch,c.e||curExpr(c)),im=sp&&AS(sp.a);return (ch&&im?`<span class="ava" style="background-image:url('${im.data}')"></span>`:'')+`<span class="who" style="color:${ch?esc(ch.col):'var(--mut)'}">${ch?nameHTML(ch):'ナレーション'}</span><span class="t">${c.x?rubyHTML(c.x):'<i style="color:var(--mut)">（セリフ未入力）</i>'}</span>${c.pz==='on'||(c.pz!=='off'&&P.settings.pz&&/[、]/.test(c.x||''))?'<span class="mini">読点で停止</span>':''}`}
+  case 'say':{const sp=spOf(ch,c.e||curExpr(c)),im=sp&&AS(sp.a);return (ch&&im?`<span class="ava" style="background-image:url('${im.data}')"></span>`:'')+`<span class="who" style="color:${ch?esc(ch.col):'var(--mut)'}">${ch?nameHTML(ch):'ナレーション'}</span><span class="t">${c.x?rubyHTML(c.x):'<i style="color:var(--mut)">（セリフ未入力）</i>'}</span>${(c.pz==='on'||(c.pz!=='off'&&P.settings.pz))&&pzHits(c.x)?`<span class="mini">特定文字で停止×${pzHits(c.x)}</span>`:''}`}
   case 'show':{const sp=spOf(ch,c.e);return `<span class="t">${ch?esc(ch.n):'（キャラ未設定）'}を${POSL[c.p||'']}に表示${sp?'（'+esc(sp.l)+'）':''}${c.sc!=null&&c.sc!==''&&Number(c.sc)!==100?`・${c.sc}%`:''}${Number(c.rot)?`・${c.rot}°`:''}${c.fx==='none'?'・すぐに表示':`・フェード ${(c.fi??P.settings.fadeMs??400)/1000}秒`}</span>`}
   case 'hide':return `<span class="t">${ch?esc(ch.n):'全員'}を退場${c.fx==='none'?'・すぐに消す':`・フェード ${(c.fo??P.settings.fadeMs??400)/1000}秒`}</span>`;
   case 'bg':{const a=AS(c.a);return `<span class="bgt" style="${a?`background-image:url('${a.data}')`:''}"></span><span class="t">${a?esc(a.name):'なし（黒）'}${c.fx==='none'?'・すぐに切り替え':`・フェード ${((c.ms??700)/1000)}秒${c.nw?'（待たずに進む）':''}`}${c.sc!=null&&c.sc!==''&&Number(c.sc)!==100?`・拡大 ${c.sc}%`:''}${c.sc!=null&&c.sc!==''&&Number(c.dur)?`（${c.dur/1000}秒でズーム）`:''}</span>`}
