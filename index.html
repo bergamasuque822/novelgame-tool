@@ -334,6 +334,7 @@ body.home .app{display:none}body:not(.home) #home{display:none}
 .pkt{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:6px 0;min-height:0;color:var(--ink);text-align:left;font-size:13px}
 .pkt .dt{width:40px;height:25px;border-radius:4px;flex:none;background:#000 center/cover no-repeat;border:1px solid var(--ln)}.pkt .pkc{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mut)}.pkt small{color:var(--mut);font-size:11px;flex:none}
 .pkf .pick{margin-bottom:8px}
+.pzchips{display:flex;flex-wrap:wrap;gap:4px;margin:-6px 0 6px}.pzchips span{border:1px solid var(--ln);background:var(--bg);border-radius:6px;padding:1px 8px;font-size:14px;min-width:20px;text-align:center}.pzchips em{font-size:12px;color:var(--mut)}
 .pkh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 6px;font-size:12px;color:var(--mut)}.pkh .seg2 button{min-height:26px}
 .pick.plist{grid-template-columns:1fr;gap:2px;margin-bottom:24px}
 .pick.plist button{aspect-ratio:auto;display:flex;align-items:center;gap:8px;padding:4px 6px;border:1.5px solid transparent;border-radius:6px;background:transparent;color:var(--ink);text-align:left;min-height:32px}
@@ -476,7 +477,14 @@ function VNEngine(root,P,opt){
     while((m=re.exec(s))){pc(s.slice(last,m.index));u.push({b:m[1]||m[3],r:m[2]||m[4]});last=re.lastIndex}pc(s.slice(last));return u}
   function renderUnits(e,u,n){e.textContent='';var buf='';function fl(){if(buf){e.appendChild(document.createTextNode(buf));buf=''}}
     for(var i=0;i<n&&i<u.length;i++){var x=u[i];if(x.c!=null)buf+=x.c;else{fl();var r=el('ruby','',e);r.appendChild(document.createTextNode(x.b));el('rt','',r).textContent=x.r}}fl()}
-  function calcStops(u){var set=String(S.pzc||'、'),close='」』）)】〉》"\'”’',st=[];for(var i=0;i<u.length-1;i++){if(u[i].c!=null&&set.indexOf(u[i].c)>=0){var j=i+1;while(j<u.length&&u[j].c!=null&&close.indexOf(u[j].c)>=0)j++;if(j<u.length)st.push(j);i=j-1}}return st}
+  /* 止める文字：スペース区切りで複数。「……」のような複数文字はひとまとまりで扱い、同じものが続くときも最後でまとめて止める */
+  function pzTokens(){return String(S.pzc==null?'、':S.pzc).split(/[\s　]+/).filter(Boolean).sort(function(a,b){return b.length-a.length})}
+  function calcStops(u){var tk=pzTokens(),close='」』）)】〉》"\'”’',st=[];if(!tk.length)return st;
+    function at(i,t){for(var k=0;k<t.length;k++){var x=u[i+k];if(!x||x.c==null||x.c!==t[k])return false}return true}
+    for(var i=0;i<u.length-1;i++){if(u[i].c==null)continue;var t=null;for(var q=0;q<tk.length;q++)if(at(i,tk[q])){t=tk[q];break}if(!t)continue;
+      var j=i+t.length;for(;;){var t2=null;for(q=0;q<tk.length;q++)if(at(j,tk[q])&&(tk[q]===t||tk[q].charAt(0)===t.charAt(t.length-1))){t2=tk[q];break}if(!t2)break;j+=t2.length}
+      var lc=t.charAt(t.length-1);if(t.split('').every(function(x){return x===lc}))while(j<u.length&&u[j].c===lc)j++;
+      while(j<u.length&&u[j].c!=null&&close.indexOf(u[j].c)>=0)j++;if(j<u.length)st.push(j);i=j-1}return st}
 
   root.innerHTML='';root.classList.add('vn');root.classList.toggle('vn-pv',mode==='preview');
   root.style.setProperty('--vnf',F[S.font]||F.gothic);
@@ -818,6 +826,7 @@ function normalize(p){
   const d=defSettings(),os=p.settings||{};p.settings=Object.assign({},d,os);p.settings.tb=Object.assign({},d.tb,os.tb||{});p.settings.title=Object.assign({},d.title,os.title||{});
   if(!Array.isArray(p.settings.title.layers))p.settings.title.layers=[];
   if(os.titleImg&&!p.settings.title.img)p.settings.title.img=os.titleImg;delete p.settings.titleImg;
+  {const z=p.settings.pzc;if(typeof z==='string'&&z.length>1&&!/[\s　]/.test(z)&&new Set([...z]).size>1)p.settings.pzc=[...z].join(' ')}
   p.notes=Object.assign({gloss:[],chars:[],time:[],free:''},p.notes||{});['gloss','chars','time'].forEach(k=>{if(!Array.isArray(p.notes[k]))p.notes[k]=[]});p.settings.gloss=Object.assign({on:false,name:'用語集'},os.gloss||{});
   if(!p.scenes.some(s=>s.id===p.start))p.start=p.scenes[0].id;return p;
 }
@@ -1141,8 +1150,10 @@ function renderPanel(){const p=$('panel');if(!curId)return;
     <label class="fld"><span>スタートシーン</span><select data-f="start">${P.scenes.map(s=>opt(s.id,s.n,P.start)).join('')}</select></label>
     <label class="fld"><span>本文のフォント</span><select data-s="font">${fontOpts(S.font)}</select></label>
     ${rng('文字の表示速度（100で一瞬）','speed',S.speed,5,100)}
-    ${ADV()?`<label class="chk"><input type="checkbox" data-s="pz"${S.pz?' checked':''}>読点で一度止める（クリックで続きを表示） <span class="advt">上級者</span></label>
-    ${S.pz?`<label class="fld"><span>止める文字</span><input type="text" data-s="pzc" value="${esc(S.pzc)}" placeholder="、"></label><p class="ex">セリフごとに「止める／止めない」も選べます。</p>`:''}`:''}
+    ${ADV()?`<label class="chk"><input type="checkbox" data-s="pz"${S.pz?' checked':''}>特定の文字で一度止める（クリックで続きを表示） <span class="advt">上級者</span></label>
+    ${S.pz?`<label class="fld"><span>止める文字・記号（スペースで区切って複数）</span><input type="text" data-s="pzc" value="${esc(S.pzc)}" placeholder="例：、 。 …… ！"></label>
+    <div class="pzchips">${String(S.pzc||'').split(/[\s　]+/).filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join('')||'<em>止める文字がありません</em>'}</div>
+    <p class="ex">「……」「――」のように複数の文字を並べると、ひとまとまりで扱います（途中では止まりません）。同じ記号が続くときも、続き終わったところで1回だけ止まります。止めた直後の閉じかっこ（」』）など）までは一緒に表示します。セリフごとに「止める／止めない」も選べます。</p>`:''}`:''}
     ${rng('立ち絵が出入りする時間','fadeMs',S.fadeMs,0,2000,'ms',50)}
     <label class="chk"><input type="checkbox" data-s="dim"${S.dim?' checked':''}>話していないキャラを暗くする</label>
     <div class="sec">テキストボックス</div>
@@ -1181,7 +1192,7 @@ function renderInsp(){const c=cmd(),el=$('insp');if(!curId)return;
     case 'say':h+=`<label class="fld"><span>話す人</span><select data-k="c">${chOpts(c.c,'ナレーション（名前なし）')}</select></label>`+
       (ch&&ch.sp.length?`<label class="fld"><span>表情</span><select data-k="e">${opt('','そのまま（変えない）',c.e||'')}${spOpts(ch,c.e)}</select></label><div class="fld"><span>立ち位置</span></div>${posG(c.p,true)}`:'')+
       `<div class="fld"><span>セリフ<button class="sm" data-act="ruby" style="min-height:26px" title="文字を選んでから押すと、ふりがなを付けられます">ふりがな</button></span><textarea rows="1" data-k="x" placeholder="ここにセリフや地の文を入力">${esc(c.x)}</textarea></div>
-      ${ADV()?`<label class="fld"><span>読点での一時停止 <span class="advt">上級者</span></span><select data-k="pz">${opt('',`全体の設定に従う（いまは${P.settings.pz?'止める':'止めない'}）`,c.pz)}${opt('on','このセリフは止める',c.pz)}${opt('off','このセリフは止めない',c.pz)}</select></label>`:''}
+      ${ADV()?`<label class="fld"><span>文字での一時停止 <span class="advt">上級者</span></span><select data-k="pz">${opt('',`全体の設定に従う（いまは${P.settings.pz?'止める':'止めない'}）`,c.pz)}${opt('on','このセリフは止める',c.pz)}${opt('off','このセリフは止めない',c.pz)}</select></label>`:''}
       <p class="ex">改行はそのまま表示されます。ふりがなは「｜漢字《かんじ》」と書いても付けられます。</p>`;break;
     case 'show':h+=`<label class="fld"><span>キャラ</span><select data-k="c">${chOpts(c.c,'（選択）')}</select></label>`+(ch?`<label class="fld"><span>表情</span><select data-k="e">${spOpts(ch,c.e)}</select></label>`:'')+`<div class="fld"><span>位置</span></div>${posG(c.p,false)}<label class="fld"><span>表示のしかた</span><select data-k="fx">${opt('fade','フェード',c.fx||'fade')}${opt('none','すぐに表示',c.fx)}</select></label>${c.fx!=='none'?rngK('フェードの時間','fi',c.fi??P.settings.fadeMs??400,100,5000,'ms',100):''}<p class="ex">すでに表示中のキャラには、表情や位置の変更だけが反映されます。</p>`+
       (ADV()?`<div class="sec">動き <span class="advt">上級者</span></div><div class="row2">${rngK('拡大率','sc',c.sc??100,10,300,'%')}${rngK('回転','rot',c.rot??0,-180,180,'°')}</div>
@@ -1302,6 +1313,7 @@ function setPath(o,p,v){const k=p.split('.');while(k.length>1)o=o[k.shift()];o[k
 const RERENDER=['gloss.on','title.crFree','title.logo','title.btn','title.bgm','title.free','title.fade','title.sub','title.credit','pz','tb.nmBd'];
 $('panel').addEventListener('input',e=>{const t=e.target;if(t.type==='file')return;const v=val(t);
   if(t.dataset.u!=null){const o=t.parentElement.querySelector('output');if(o)o.textContent=v+t.dataset.u}
+  if(t.dataset.s==='pzc'){const ch=t.closest('.fld').nextElementSibling;if(ch&&ch.classList.contains('pzchips'))ch.innerHTML=String(v).split(/[\s　]+/).filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('')||'<em>止める文字がありません</em>'}
   if(t.dataset.s){mark();setPath(P.settings,t.dataset.s,v);if(t.dataset.s.startsWith('title.'))pvTitle=true;if(t.type==='range')return changed({light:true});changed({panel:RERENDER.includes(t.dataset.s)&&t.tagName!=='TEXTAREA'})}
   else if(t.dataset.tl){mark();const L2=P.settings.title.layers.find(x=>x.id===t.dataset.tl);if(L2){L2[t.dataset.k]=v;pvTitle=true;changed({light:t.type==='range'})}}
   else if(t.dataset.ch){mark();const c=CH(t.dataset.ch);if(!c)return;if(t.dataset.sp){const s=c.sp.find(x=>x.id===t.dataset.sp);s[t.dataset.k]=v;if(t.dataset.k==='a'){changed({panel:true});return}}else c[t.dataset.k]=v;
