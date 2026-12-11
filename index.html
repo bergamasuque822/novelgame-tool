@@ -63,7 +63,7 @@ body.home .app{display:none}body:not(.home) #home{display:none}
     <button id="exp" class="acc">ゲームを書き出す</button>
   </div>
 </header>
-<script>(function(){var h=document.querySelector('header.top');if(!h||!window.ResizeObserver)return;var f=function(){document.documentElement.style.setProperty('--hd',h.offsetHeight+'px')};new ResizeObserver(f).observe(h);f()})()</script>
+<script>(function(){var h=document.querySelector('header.top');if(!h||!window.ResizeObserver)return;var last=-1,raf=0,f=function(){var v=h.offsetHeight;if(v!==last){last=v;document.documentElement.style.setProperty('--hd',v+'px')}};new ResizeObserver(function(){cancelAnimationFrame(raf);raf=requestAnimationFrame(f)}).observe(h);f()})()</script>
 
 <style>
 #home.over{outline:3px dashed var(--acc);outline-offset:-12px}
@@ -328,6 +328,8 @@ body.home .app{display:none}body:not(.home) #home{display:none}
 .pick button span{position:absolute;inset:auto 0 0 0;font-size:10px;background:rgba(0,0,0,.6);color:#fff;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pick button.none{background:var(--bg);color:var(--mut);font-size:12px}
 .pick:not(.plist) button.none span{position:static;background:none;color:inherit;font-size:12px;padding:0}
+.mrow{display:flex;flex-direction:column;align-items:stretch;gap:1px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--ln);background:none;padding:7px 8px;border-radius:0;min-height:0;color:var(--ink)}.mrow:hover{background:var(--hov)}
+.mrow b{font-size:13px;font-weight:700}.mrow b small{font-weight:400;color:var(--mut);font-size:11px;margin-left:4px}.mrow span{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pkh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 6px;font-size:12px;color:var(--mut)}.pkh .seg2 button{min-height:26px}
 .pick.plist{grid-template-columns:1fr;gap:2px;margin-bottom:24px}
 .pick.plist button{aspect-ratio:auto;display:flex;align-items:center;gap:8px;padding:4px 6px;border:1.5px solid transparent;border-radius:6px;background:transparent;color:var(--ink);text-align:left;min-height:32px}
@@ -486,7 +488,7 @@ function VNEngine(root,P,opt){
     if(TB.bd&&!fi)s+='border:.16cqw solid '+hexA(TB.fg,.3)+';';box.style.cssText=s})();
   var winT=null,chOut={},st,cur={s:'',i:0},typing=null,units=[],stops=[],seg=0,shown=0,mid=false,full='',auto=false,skip=false,autoT=null,waitT=null,fadeT=null,busy=false,ended=false,logs=[],inst=false,imgs={},ims={},btnA=null,btnS=null,titleBgm=false;
   var bgmId='',bgV=[],bgCur=null,bgXf=0,bgVol=.8,bgTk=null,bgReq=0,bus=null,VK='nm-vol:'+(P.title||''),VOL={b:1,s:1};
-  try{var vv=JSON.parse(localStorage.getItem(VK)||'null');if(vv){VOL.b=Math.max(0,Math.min(1,+vv.b));VOL.s=Math.max(0,Math.min(1,+vv.s));if(isNaN(VOL.b))VOL.b=1;if(isNaN(VOL.s))VOL.s=1}}catch(e){}
+  try{var vv=JSON.parse(localStorage.getItem(VK)||'null');if(vv){VOL.b=Math.max(0,Math.min(1,+vv.b));VOL.s=Math.max(0,Math.min(1,+vv.s));if(isNaN(VOL.b))VOL.b=1;if(isNaN(VOL.s))VOL.s=1;if(vv.sp!=null&&!isNaN(+vv.sp))VOL.sp=Math.max(5,Math.min(100,+vv.sp))}}catch(e){}
   function BUS(){var c=AC();if(!bus){bus=c.createGain();bus.gain.value=VOL.b;bus.connect(c.destination)}return bus}
   function setVol(k,v){VOL[k]=v;try{localStorage.setItem(VK,JSON.stringify(VOL))}catch(e){}if(k==='b'){if(bus)bus.gain.value=v;bgV.forEach(function(x){if(x.au&&!x.au._f)x.au.volume=bgVol*v})}}
   /* Web Audio：一度だけデコードして、隙間なくループ／正確にクロスフェード（OGG・MP3・WAVなど） */
@@ -596,7 +598,7 @@ function VNEngine(root,P,opt){
     nm.style.background=hexA(ch&&ch.col?ch.col:TB.nm,num(TB.nmOp,100)/100);nm.style.color=ch&&ch.fg?ch.fg:(TB.nmFg||'#fff');nm.style.border=TB.nmBd?'.14cqw solid '+(TB.nmBdC||'#fff'):'none';
     full=c.x||'';units=parseText(full);var pz=c.pz==='on'||(c.pz!=='off'&&!!S.pz);stops=pz?calcStops(units):[];stops.push(units.length);seg=0;shown=0;mid=false;buildText();
     if(!inst)logs.push({n:ch?ch.n:'',r:ch&&ch.ruby||'',x:full});typeSeg()}
-  function typeSeg(){clearInterval(typing);typing=null;nx.style.display='none';var end=stops[seg],sp=Number(S.speed)||0;
+  function typeSeg(){clearInterval(typing);typing=null;nx.style.display='none';var end=stops[seg],sp=Number(VOL.sp!=null?VOL.sp:S.speed)||0;
     if(inst||skip){shown=units.length;seg=stops.length-1;render();segDone();return}
     if(sp>=100||sp<=0||shown>=end){shown=end;render();segDone();return}
     typing=setInterval(function(){shown++;render();if(shown>=end){clearInterval(typing);typing=null;segDone()}},1000/sp)}
@@ -702,8 +704,12 @@ function VNEngine(root,P,opt){
     list.forEach(function(g,i){var b=el('button','',L1);var sp=el('span','',b);sp.textContent=g.w;if(st.gn.indexOf(g.id)>=0)el('i','',b).textContent='NEW';b.onclick=function(e){e.stopPropagation();show(i)};bs.push(b)});
     var first=0;list.some(function(g,i){if(st.gn.indexOf(g.id)>=0){first=i;return true}});show(first)}
   function openCfg(){stopSkip();clearTimeout(autoT);sl.innerHTML='';sl.style.display='flex';var h=el('div','vn-slh',sl),t=el('span','',h);t.textContent='設定';btn('閉じる',function(){sl.style.display='none'},h);
-    var g=el('div','vn-cfg',sl);[['b','BGMの音量'],['s','効果音の音量']].forEach(function(r){el('span','',g).textContent=r[1];var i=el('input','',g);i.type='range';i.min=0;i.max=100;i.value=Math.round(VOL[r[0]]*100);i.setAttribute('aria-label',r[1]);var o=el('output','',g);o.textContent=i.value+'%';
-      i.oninput=function(){o.textContent=i.value+'%';setVol(r[0],i.value/100)};i.onclick=function(e){e.stopPropagation()}})}
+    var g=el('div','vn-cfg',sl),spd=function(v){return v>=100?'一瞬':v};
+    (function(){el('span','',g).textContent='文字の速さ';var i=el('input','',g);i.type='range';i.min=5;i.max=100;i.value=Math.round(Number(VOL.sp!=null?VOL.sp:S.speed)||40);i.setAttribute('aria-label','文字の速さ');var o=el('output','',g);o.textContent=spd(+i.value);
+      i.oninput=function(){o.textContent=spd(+i.value);VOL.sp=+i.value;try{localStorage.setItem(VK,JSON.stringify(VOL))}catch(e){}};i.onclick=function(e){e.stopPropagation()}})();
+    [['b','BGMの音量'],['s','効果音の音量']].forEach(function(r){el('span','',g).textContent=r[1];var i=el('input','',g);i.type='range';i.min=0;i.max=100;i.value=Math.round(VOL[r[0]]*100);i.setAttribute('aria-label',r[1]);var o=el('output','',g);o.textContent=i.value+'%';
+      i.oninput=function(){o.textContent=i.value+'%';setVol(r[0],i.value/100)};i.onclick=function(e){e.stopPropagation()}});
+    var rs=el('button','vn-btn',sl);rs.textContent='最初の設定に戻す';rs.style.cssText='align-self:flex-start;margin-top:3cqw;font-size:1.5cqw;padding:.5cqw 2cqw';rs.onclick=function(e){e.stopPropagation();VOL.sp=null;setVol('s',1);setVol('b',1);openCfg()}}
   function buildMenu(){menu.innerHTML='';btnG=null;if(mode==='preview'){menu.style.display='none';return}
     btnA=btn('オート',function(){auto=!auto;stopSkip();btnA.classList.toggle('on',auto);if(auto&&!typing&&box.style.display!=='none'){if(mid)autoT=setTimeout(adv,600);else done()}if(!auto)clearTimeout(autoT)},menu,' ');
     btnS=btn('スキップ',function(){skip=!skip;btnS.classList.toggle('on',skip);if(skip){auto=false;btnA.classList.remove('on');adv()}else clearTimeout(autoT)},menu,' ');
@@ -1045,19 +1051,21 @@ function renderPanel(){const p=$('panel');if(!curId)return;
   else if(tab==='memo'){const N=P.notes,mt=L.memoTab||'gloss',G=P.settings.gloss;
     const segs=[['gloss','用語集'],['chars','キャラ設定'],['time','年表'],['free','自由メモ']];
     let h=`<div class="ph"><b>メモ</b></div><div class="seg2" style="display:grid;grid-template-columns:1fr 1fr;width:100%;margin-bottom:12px">${segs.map(([k,l])=>`<button style="white-space:nowrap" data-act="memoTab" data-id="${k}" class="${mt===k?'on':''}">${l}${k!=='free'&&N[k].length?` <small>${N[k].length}</small>`:''}</button>`).join('')}</div>`;
+    const lv=L.memoView==='list',vsw=mt==='free'?'':`<div class="seg2" style="margin-left:auto"><button data-act="memoView" data-id="card" class="${lv?'':'on'}">カード</button><button data-act="memoView" data-id="list" class="${lv?'on':''}">一覧</button></div>`,
+      oneLine=x=>esc(String(x||'').split('\n')[0]),lrow=(k,x,ttl,sub)=>`<button class="mrow${L.memoOpen===x.id?' on':''}" data-act="memoOpen" data-id="${x.id}"><b>${ttl}</b><span>${sub}</span></button>`;
     if(mt==='gloss'){h+=`<div class="card" style="padding:10px 12px"><label class="chk"><input type="checkbox" data-s="gloss.on"${G.on?' checked':''}>遊ぶときに用語集を見られるようにする</label>
       ${G.on?`<label class="fld" style="margin-top:8px"><span>ボタンの名前</span><input type="text" data-s="gloss.name" value="${esc(G.name||'用語集')}"></label>`:''}<p class="ex" style="margin:4px 0 0">オンにすると、ゲーム画面右上に「${esc(G.name||'用語集')}」ボタンが出ます。「最初から見られる」用語はいつでも、「用語の追加」で解放する用語はその行を通ったあとに読めます（上級者モードの台本に「用語の追加」があります）。</p></div>
-      <div class="ph" style="margin-top:6px"><span class="hint" style="margin:0">${N.gloss.length}語</span><button class="sm" data-act="addGl">＋ 用語</button></div>`+
+      <div class="ph" style="margin-top:6px;gap:6px"><span class="hint" style="margin:0">${N.gloss.length}語</span>${vsw}<button class="sm" data-act="addGl">＋ 用語</button></div>`+
       (N.gloss.length?'':'<div class="empty" style="padding:18px">まだ用語がありません</div>')+
-      N.gloss.map(g=>{const u=P.scenes.reduce((n,sc)=>n+sc.c.filter(c=>c.t==='gloss'&&c.k===g.id).length,0);return `<div class="card nt"><div class="row2"><label class="fld"><span>用語</span><input type="text" data-nt="gloss" data-id="${g.id}" data-k="w" value="${esc(g.w||'')}"></label><label class="fld"><span>ふりがな</span><input type="text" data-nt="gloss" data-id="${g.id}" data-k="r" value="${esc(g.r||'')}" placeholder="並び順にも使います"></label></div>
+      (lv?N.gloss.slice().sort((a,b)=>(a.r||a.w||'').localeCompare(b.r||b.w||'','ja')):N.gloss).map(g=>{if(lv&&L.memoOpen!==g.id)return lrow('gloss',g,esc(g.w||'（名前なし）')+(g.show==='start'?' <small>最初から</small>':g.show==='hidden'?' <small>非表示</small>':''),oneLine(g.d));const u=P.scenes.reduce((n,sc)=>n+sc.c.filter(c=>c.t==='gloss'&&c.k===g.id).length,0);return `<div class="card nt">${lv?`<div style="text-align:right;margin:-4px 0 4px"><button class="sm" data-act="memoOpen" data-id="${g.id}">一覧に戻す</button></div>`:''}<div class="row2"><label class="fld"><span>用語</span><input type="text" data-nt="gloss" data-id="${g.id}" data-k="w" value="${esc(g.w||'')}"></label><label class="fld"><span>ふりがな</span><input type="text" data-nt="gloss" data-id="${g.id}" data-k="r" value="${esc(g.r||'')}" placeholder="並び順にも使います"></label></div>
         <label class="fld"><span>説明</span><textarea rows="2" data-nt="gloss" data-id="${g.id}" data-k="d" placeholder="この用語の意味・設定">${esc(g.d||'')}</textarea></label>
         <label class="fld"><span>遊ぶ人への見せ方</span><select data-nt="gloss" data-id="${g.id}" data-k="show">${Object.keys(GSHOW).map(k=>opt(k,GSHOW[k],g.show||'event')).join('')}</select></label>
         <div><div style="display:flex;gap:6px;align-items:center;justify-content:space-between"><span class="hint" style="margin:0">${g.show==='event'||!g.show?(u?`追加の行 ${u}か所`:'<span class="warn">追加の行なし</span>'):''}</span><button class="sm dng" data-act="delNt" data-k="gloss" data-id="${g.id}">削除</button></div></div></div>`}).join('')}
     else if(mt==='free'){h+=`<label class="fld"><span>自由メモ（ゲームには入りません）</span><textarea rows="14" data-nt="free" placeholder="構想・伏線・やることリストなど">${esc(N.free||'')}</textarea></label>`}
     else{const isT=mt==='time',arr=N[mt];h+=`<p class="hint">${isT?'物語の出来事を時代順に並べておけます。':'キャラごとの設定（年齢・性格・関係・秘密など）を書いておけます。'}ゲームには入りません。</p>
-      <div class="ph"><span class="hint" style="margin:0">${arr.length}件</span><div>${!isT&&P.characters.some(c=>!arr.some(x=>x.t===c.n))?'<button class="sm" data-act="ntFromChars">キャラから追加</button>':''}<button class="sm" data-act="addNt" data-k="${mt}">＋ ${isT?'出来事':'キャラ'}</button></div></div>`+
+      <div class="ph" style="gap:6px"><span class="hint" style="margin:0">${arr.length}件</span>${vsw}<div>${!isT&&P.characters.some(c=>!arr.some(x=>x.t===c.n))?'<button class="sm" data-act="ntFromChars">キャラから追加</button>':''}<button class="sm" data-act="addNt" data-k="${mt}">＋ ${isT?'出来事':'キャラ'}</button></div></div>`+
       (arr.length?'':`<div class="empty" style="padding:18px">まだ${isT?'出来事':'メモ'}がありません</div>`)+
-      arr.map((x,i)=>`<div class="card nt"><div style="display:flex;gap:6px;align-items:end"><label class="fld" style="flex:1"><span>${isT?'時期・日付':'名前'}</span><input type="text" data-nt="${mt}" data-id="${x.id}" data-k="t" value="${esc(x.t||'')}" placeholder="${isT?'例：2088年3月':''}"></label>
+      arr.map((x,i)=>lv&&L.memoOpen!==x.id?lrow(mt,x,esc(x.t||'（未記入）'),oneLine(x.d)):`<div class="card nt">${lv?`<div style="text-align:right;margin:-4px 0 4px"><button class="sm" data-act="memoOpen" data-id="${x.id}">一覧に戻す</button></div>`:''}<div style="display:flex;gap:6px;align-items:end"><label class="fld" style="flex:1"><span>${isT?'時期・日付':'名前'}</span><input type="text" data-nt="${mt}" data-id="${x.id}" data-k="t" value="${esc(x.t||'')}" placeholder="${isT?'例：2088年3月':''}"></label>
         <div style="display:flex;gap:2px;margin-bottom:12px"><button class="ibtn" data-act="mvNt" data-k="${mt}" data-id="${x.id}" data-d="-1" aria-label="上へ"${i?'':' disabled'}>↑</button><button class="ibtn" data-act="mvNt" data-k="${mt}" data-id="${x.id}" data-d="1" aria-label="下へ"${i<arr.length-1?'':' disabled'}>↓</button><button class="ibtn" data-act="delNt" data-k="${mt}" data-id="${x.id}" aria-label="削除">✕</button></div></div>
         <label class="fld"><span>${isT?'出来事':'設定'}</span><textarea rows="${isT?1:3}" data-nt="${mt}" data-id="${x.id}" data-k="d">${esc(x.d||'')}</textarea></label></div>`).join('')}
     p.innerHTML=h;p.querySelectorAll('textarea').forEach(fitTA)}
@@ -1358,9 +1366,11 @@ $('panel').addEventListener('click',async e=>{
   else if(a==='delChar'){const c=CH(id);if(!await ask(`キャラ「${c.n}」を削除しますか？\nこのキャラのセリフはナレーションになります。`))return;mark();P.characters=P.characters.filter(x=>x.id!==id);changed({panel:true,insp:true})}
   else if(a==='addSp'){mark();const c=CH(id);c.sp.push({id:uid(),l:`表情${c.sp.length+1}`,a:''});changed({panel:true})}
   else if(a==='delSp'){mark();const c=CH(id);c.sp=c.sp.filter(x=>x.id!==b.dataset.sp);changed({panel:true,insp:true})}
-  else if(a==='memoTab'){L.memoTab=id;saveL();renderPanel();return}
-  else if(a==='addGl'){mark();P.notes.gloss.push({id:uid(),w:'',r:'',d:'',show:'event'});changed({panel:true});setTimeout(()=>{const i=[...document.querySelectorAll('[data-nt=gloss][data-k=w]')].pop();if(i){i.focus();i.scrollIntoView({block:'center'})}},0)}
-  else if(a==='addNt'){mark();P.notes[b.dataset.k].push({id:uid(),t:'',d:''});changed({panel:true});setTimeout(()=>{const i=[...document.querySelectorAll(`[data-nt=${b.dataset.k}][data-k=t]`)].pop();if(i){i.focus();i.scrollIntoView({block:'center'})}},0)}
+  else if(a==='memoTab'){L.memoTab=id;L.memoOpen='';saveL();renderPanel();return}
+  else if(a==='memoView'){L.memoView=id;L.memoOpen='';saveL();renderPanel();return}
+  else if(a==='memoOpen'){L.memoOpen=L.memoOpen===id?'':id;renderPanel();const c2=document.querySelector(`#panel [data-id="${id}"][data-k]`);if(c2){c2.closest('.card').scrollIntoView({block:'nearest'});c2.focus()}return}
+  else if(a==='addGl'){mark();const ng={id:uid(),w:'',r:'',d:'',show:'event'};P.notes.gloss.push(ng);L.memoOpen=ng.id;changed({panel:true});setTimeout(()=>{const i=[...document.querySelectorAll('[data-nt=gloss][data-k=w]')].pop();if(i){i.focus();i.scrollIntoView({block:'center'})}},0)}
+  else if(a==='addNt'){mark();const nn={id:uid(),t:'',d:''};P.notes[b.dataset.k].push(nn);L.memoOpen=nn.id;changed({panel:true});setTimeout(()=>{const i=[...document.querySelectorAll(`[data-nt=${b.dataset.k}][data-k=t]`)].pop();if(i){i.focus();i.scrollIntoView({block:'center'})}},0)}
   else if(a==='ntFromChars'){mark();P.characters.forEach(c=>{if(!P.notes.chars.some(x=>x.t===c.n))P.notes.chars.push({id:uid(),t:c.n,d:''})});changed({panel:true})}
   else if(a==='delNt'){const arr=P.notes[b.dataset.k],x=arr.find(y=>y.id===id);if(!x)return;if((x.w||x.t||x.d)&&!(await ask('「'+(x.w||x.t||'この項目')+'」を削除しますか？')))return;mark();arr.splice(arr.indexOf(x),1);changed({panel:true,insp:true})}
   else if(a==='mvNt'){mark();const arr=P.notes[b.dataset.k],i=arr.findIndex(y=>y.id===id),j=i+Number(b.dataset.d);if(i<0||j<0||j>=arr.length)return;[arr[i],arr[j]]=[arr[j],arr[i]];changed({panel:true})}
