@@ -965,7 +965,7 @@ const taObs=new MutationObserver(ms=>{ms.forEach(m=>m.target.querySelectorAll&&m
 ['panel','insp'].forEach(id=>taObs.observe($(id),{childList:true}));
 
 /* ---------- 命令の定義 ---------- */
-const T={say:['セリフ','#e0442f'],show:['立ち絵表示','#2f6fd6'],hide:['立ち絵退場','#2f6fd6'],bg:['背景','#15786a'],screen:['画面フェード','#5a4bb5'],win:['ウィンドウ消去','#5a4bb5'],img:['画像表示','#c0397a',1],imgoff:['画像消去','#c0397a',1],bgm:['BGM','#8a4fd0'],se:['効果音','#8a4fd0'],amb:['環境音','#8a4fd0'],
+const T={say:['セリフ','#e0442f'],show:['立ち絵表示','#2f6fd6'],hide:['立ち絵退場','#2f6fd6'],bg:['背景','#15786a'],screen:['画面フェード','#5a4bb5'],win:['ウィンドウ消去','#5a4bb5'],img:['画像表示','#c0397a',1],imgoff:['画像消去','#c0397a',1],bgm:['BGM','#8a4fd0'],se:['効果音','#8a4fd0'],amb:['環境音','#8a4fd0',1],
   choice:['選択肢','#d47300'],jump:['ジャンプ','#d47300'],if:['条件分岐','#d47300'],label:['ラベル','#15786a'],flag:['フラグ','#4b8a2a'],gloss:['用語の追加','#2a7a9a',1],wait:['待機','#7a7a80'],end:['終了','#55555c']};
 const POSL={'':'そのまま',left:'左',center:'中央',right:'右',lleft:'左端',lmid:'左寄り',rmid:'右寄り',rright:'右端'};
 const CMPL={'>=':'以上','<=':'以下','==':'と等しい','!=':'と違う','>':'より大きい','<':'より小さい'};
@@ -1052,13 +1052,15 @@ function renderMap(){const W=190,H=70,GX=100,GY=28,lv={};
 /* ---------- 左パネル ---------- */
 const imgs=()=>P.assets.filter(a=>a.role!=='audio'),auds=()=>P.assets.filter(a=>a.role==='audio');
 const opt=(v,l,s)=>`<option value="${esc(v)}"${String(v)===String(s??'')?' selected':''}>${esc(l)}</option>`;
-const imgOpts=s=>opt('','（なし）',s)+imgs().map(a=>opt(a.id,a.name,s)).join('');
+/* 素材の種類で絞る：背景を選ぶ欄には背景だけ、立ち絵や画像を選ぶ欄には画像だけを出す（いま選ばれているものは種類が違っても残す） */
+const ofRole=(role,keep)=>imgs().filter(a=>a.role===role||(keep&&a.id===keep));
+const imgOpts=(s,role='img')=>opt('','（なし）',s)+ofRole(role,s).map(a=>opt(a.id,a.name,s)).join('');
 const fontOpts=(s,first)=>(first?opt('',first,s):'')+Object.keys(FONTS).map(k=>opt(k,FONTS[k][0],s)).join('');
 const fdOpts=s=>P.folders.map(f=>opt(f.id,f.n,s)).join('')+opt('','未分類',s);
 const rng=(lab,path,v,min,max,unit='',step=1)=>`<label class="fld"><span>${lab}<output>${v}${unit}</output></span><input type="range" min="${min}" max="${max}" step="${step}" value="${v}" data-s="${path}" data-u="${unit}"></label>`;
 let pickQ='',asQ='';
 const qhit=(name,qq)=>!qq||String(name).toLowerCase().includes(qq.trim().toLowerCase());
-const pickGrid=(attr,selv,noneLabel,label='',fold=false)=>{const list=imgs().sort((a,b)=>(a.role!=='bg')-(b.role!=='bg')),lv=L.asView==='list';
+const pickGrid=(attr,selv,noneLabel,label='',fold=false,role='bg')=>{const list=ofRole(role,selv),lv=L.asView==='list';
   if(fold){const op=L.pkOpen!==false,cur=AS(selv);const head=`<button class="pkt" data-act="pkFold" aria-expanded="${op}"><span class="car${op?' open':''}"></span><b>${label}を選ぶ</b><i class="dt" style="${cur?`background-image:url('${cur.data}')`:''}"></i><span class="pkc">${cur?esc(cur.name):noneLabel}</span><small>${list.length}件</small></button>`;
     if(!op)return `<div class="pkf">${head}</div>`;
     return `<div class="pkf open">${head}<div class="pkh" style="margin-top:6px"><span></span><div class="seg2">`+pickBody(attr,selv,noneLabel,list,lv)+`</div>`}
@@ -1237,7 +1239,7 @@ function renderInsp(){const c=cmd(),el=$('insp');if(!curId)return;
       <div class="row2">${rngK('ズームにかかる時間','dur',c.dur??0,0,8000,'ms',100)}<label class="fld"><span>動き方</span><select data-k="ease">${easeOpts(c.ease)}</select></label></div>
       <label class="chk"><input type="checkbox" data-k="wait"${c.wait?' checked':''}>ズームが終わるまで次へ進まない</label>
       <p class="note">直前と同じ背景を選んで拡大率や中心を変えると、切り替えずに「ズームにかかる時間」をかけて寄ったり引いたりします（カメラが寄る演出など）。別の背景のときは、その拡大率で切り替わります。</p>`:'');break;
-    case 'img':{h+=pickGrid('data-pick',c.a,'なし','画像',true)+`<label class="fld"><span>名前（同じ名前の画像は同じものとして動きます）</span><input type="text" data-k="k" value="${esc(c.k)}" list="imgk"></label><datalist id="imgk">${imgKeys().map(k=>`<option value="${esc(k)}">`).join('')}</datalist>
+    case 'img':{h+=pickGrid('data-pick',c.a,'なし','画像',true,'img')+`<label class="fld"><span>名前（同じ名前の画像は同じものとして動きます）</span><input type="text" data-k="k" value="${esc(c.k)}" list="imgk"></label><datalist id="imgk">${imgKeys().map(k=>`<option value="${esc(k)}">`).join('')}</datalist>
       <div class="row2"><label class="fld"><span>X（%）</span><input type="number" step="0.5" data-k="x" value="${esc(c.x)}"></label><label class="fld"><span>Y（%）</span><input type="number" step="0.5" data-k="y" value="${esc(c.y)}"></label></div>
       ${rngK('幅（舞台に対して）','w',c.w,2,150,'%')}
       <div class="row2">${rngK('拡大率','sc',c.sc,0,400,'%')}${rngK('回転','rot',c.rot,-360,360,'°')}</div>
@@ -1250,9 +1252,11 @@ function renderInsp(){const c=cmd(),el=$('insp');if(!curId)return;
     case 'bgm':case 'se':{const stop=c.t==='bgm'&&!c.a;h+=`<label class="fld"><span>${c.t==='bgm'?'曲':'音'}</span><div style="display:flex;gap:6px"><select class="inp" data-k="a">${audOpts(c.a,c.t==='bgm'?'BGMを止める':'（選択）')}</select>${stop?'':`<button class="ibtn" data-act="listen" data-id="${esc(c.a)}" aria-label="試聴">▷</button>`}</div></label>`;
       if(stop){h+=rngK('止めるまでのフェード','fd',c.fd??0,0,5,'秒',.5)+'<p class="ex">流れているBGMを、この秒数をかけて小さくしてから止めます。0秒はすぐに止めます。</p>';break}
       h+=`${rngK('音量','v',c.v,0,100,'%')}`+(auds().length?'':'<p class="ex">「素材」タブで音声ファイルを追加してください。</p>')+(c.t==='bgm'?rngK('ループのつなぎ目（クロスフェード）','xf',c.xf??0,0,10,'秒',.5)+'<p class="ex">曲の終わりの手前から頭をもう一度重ねて流し、指定した秒数でなめらかにつなぎます。0秒はそのまま頭に戻ります。</p>'+rngK('切り替え・停止のフェード','fd',c.fd??0,0,5,'秒',.5)+'<p class="ex">前の曲をフェードアウトしながら、この曲をフェードインします。「BGMを止める」ときはフェードアウトになります。</p>':'');break}
-    case 'amb':{const stop=!c.a;h+=`<label class="fld"><span>音</span><div style="display:flex;gap:6px"><select class="inp" data-k="a">${audOpts(c.a,'環境音を止める')}</select>${stop?'':`<button class="ibtn" data-act="listen" data-id="${esc(c.a)}" aria-label="試聴">▷</button>`}</div></label>`;
+    case 'amb':{const stop=!c.a;
+      h+=`<div class="note" style="margin-bottom:12px"><b>環境音とは</b><br>雨の音、列車の走る音、風や波の音など、その場の空気をつくるために後ろでずっと鳴らしておく音のことです。<ol><li>BGM（曲）とは別に鳴るので、曲と重ねて使えます。</li><li>効果音と違って一度で終わらず、「環境音を止める」を置くまでくり返し鳴り続けます。シーンをまたいでも止まりません。</li><li>鳴っているのと同じ音を選ぶと、鳴らし直さずに音量だけを変えます（遠ざかる・近づく演出に使えます）。</li><li>音量は、遊ぶ人の設定の「効果音」の大きさに従います。</li></ol></div>`;
+      h+=`<label class="fld"><span>音</span><div style="display:flex;gap:6px"><select class="inp" data-k="a">${audOpts(c.a,'環境音を止める')}</select>${stop?'':`<button class="ibtn" data-act="listen" data-id="${esc(c.a)}" aria-label="試聴">▷</button>`}</div></label>`;
       if(stop){h+=rngK('止めるまでのフェード','fd',c.fd??0,0,5,'秒',.5)+'<p class="ex">鳴っている環境音を、この秒数をかけて小さくしてから止めます。</p>';break}
-      h+=rngK('音量','v',c.v??50,0,100,'%')+rngK('フェード','fd',c.fd??0,0,5,'秒',.5)+'<p class="ex">雨や列車の音など、BGMと重ねてずっと鳴らしておく音です。止めるまでシーンをまたいでも鳴り続けます。同じ音を選ぶと、音量だけをこの秒数で変えます。音量は遊ぶ人の「効果音」の設定に従います。</p>';break}
+      h+=rngK('音量','v',c.v??50,0,100,'%')+rngK('フェード','fd',c.fd??0,0,5,'秒',.5)+'<p class="ex">フェードは、鳴らし始めるとき（または音量を変えるとき）に、この秒数をかけて変わります。</p>';break}
     case 'choice':h+=(c.o||[]).map((o,i)=>`<div class="opt"><div class="r"><textarea class="inp" rows="1" data-k="x" data-o="${i}" placeholder="選択肢の文（改行できます）">${esc(o.x)}</textarea><button class="ibtn" data-act="delOpt" data-o="${i}" aria-label="削除">✕</button></div><span class="hint" style="margin:0">選んだら移動する先</span>${tgt(i)}</div>`).join('')+`<button class="sm" data-act="addOpt">＋ 選択肢を追加</button>`;break;
     case 'jump':h+=`<div class="fld"><span>移動先</span></div>${tgt()}<label class="chk"><input type="checkbox" data-k="clr"${c.clr?' checked':''}>移動するときに立ち絵と画像を消す</label>${c.clr?rngK('消えるまでの時間','fo',c.fo??400,0,3000,'ms',50):''}<p class="ex">別のルートの途中へ移動したいときは、移動先のシーンに「ラベル」を置いて選びます。</p>`;break;
     case 'label':h+=`<label class="fld"><span>ラベル名</span><input type="text" data-k="n" value="${esc(c.n)}"></label><p class="note">シーンの途中に目印を付けます。ジャンプ・選択肢・条件分岐の移動先として「このシーンのここから」を指定できます。</p>`;break;
