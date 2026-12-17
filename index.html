@@ -287,7 +287,18 @@ body.home .app{display:none}body:not(.home) #home{display:none}
 .ops button:hover{background:var(--hov);color:var(--ink)}
 .empty{max-width:max(var(--stw),560px);margin:0 auto;padding:28px;text-align:center;color:var(--mut);border:1.5px dashed var(--ln);border-radius:12px}
 @media(max-width:600px){.ln{grid-template-columns:72px minmax(0,1fr) auto}.ln .no{display:none}.ops button.mv{display:none}}
-#mapV{position:relative;overflow:auto;border:1px solid var(--ln);border-radius:12px;background:var(--pn) radial-gradient(var(--ln) 1px,transparent 1px) 0 0/18px 18px;min-height:460px;height:calc(100vh - 140px)}
+#mapV{position:relative;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--ln);border-radius:12px;background:var(--pn) radial-gradient(var(--ln) 1px,transparent 1px) 0 0/18px 18px;min-height:460px;height:calc(100vh - 140px)}
+#mapV[hidden]{display:none}
+.maptb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid var(--ln);background:var(--pn);z-index:2}
+.mapz{display:inline-flex;gap:4px;align-items:center}.mapz .sm{min-width:34px}.mapz .zv{min-width:58px;font-variant-numeric:tabular-nums}
+.maphint{font-size:11px;color:var(--mut);margin-left:auto}
+#mapS{flex:1;overflow:auto;position:relative;touch-action:pan-x pan-y;cursor:grab}#mapS.grab{cursor:grabbing;user-select:none}
+.mapsz{position:relative}.mapc{transform-origin:0 0;position:absolute;left:0;top:0}
+.dn{position:absolute;width:96px;height:50px;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff}
+.dn::before{content:"";position:absolute;inset:0;background:#d47300;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}.dn span{position:relative}
+.gh{position:absolute;top:16px;padding:6px 10px;border-radius:9px;background:var(--bg);border:1px solid var(--ln);font-size:13px;font-weight:700;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box}.gh.o{color:var(--mut);font-weight:400}
+.tm{position:absolute;transform:translate(-50%,-50%);padding:5px 16px;border-radius:99px;background:var(--acc);color:#fff;font-size:12px;font-weight:700;white-space:nowrap}.tm.e{background:var(--ink);color:var(--pn)}
+@media(max-width:760px){.maphint{display:none}#mapV{height:calc(100vh - 190px)}}
 .mapc{position:relative}
 .mapc svg{position:absolute;inset:0;overflow:visible;pointer-events:none}
 .nd{position:absolute;width:190px;padding:10px 12px;border-radius:10px;background:var(--pn);border:1.5px solid var(--ln);cursor:pointer;box-shadow:0 4px 14px -8px rgba(0,0,0,.35)}
@@ -1088,7 +1099,7 @@ function renderTabs(){document.querySelectorAll('#tabs button').forEach(b=>b.cla
 function renderCrumb(){const s=scene(),f=FD(s.f);$('crumb').innerHTML=view==='edit'?`<small>${f?esc(f.n)+' /':'未分類 /'}</small><b>${esc(s.n)}</b>`:'<b>シーンのつながり</b>';$('back').hidden=!navHist.length}
 function renderView(){document.querySelectorAll('#vsw button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
   $('editV').hidden=view!=='edit';$('mapV').hidden=view!=='map';$('playHere').hidden=view!=='edit';renderCrumb();
-  if(view==='edit'){renderLines();renderPreview()}else renderMap()}
+  if(view==='edit'){renderLines();renderPreview()}else renderMap(true)}
 function renderAddbar(){$('addbar').innerHTML=Object.keys(T).filter(k=>!T[k][2]||ADV()).map(k=>`<button data-add="${k}" style="--c:${T[k][1]}"><span class="dot"></span>${T[k][0]}</button>`).join('')+(ADV()?`<button class="bulkb" data-bulk="1">まとめて入力</button>`:'')}
 
 function renderLines(){const s=scene();
@@ -1107,18 +1118,76 @@ function renderPreview(){if(!curId)return;pvSide();if(pv)pv.destroy();pv=VNEngin
   if(tt){pv.previewTitle();$('pvinfo').textContent=ADV()?'タイトル画面のプレビュー。重ねた画像や（座標配置オンなら）文字・ボタンをドラッグで動かせます':'タイトル画面のプレビュー（台本の行を選ぶと元の表示に戻ります）';return}
   pv.seek(curS,sel,inherit(curS));const c=cmd();$('pvinfo').textContent=c?`${sel+1}行目「${T[c.t][0]}」の時点の画面`:'行を選ぶと、その時点の画面が表示されます'}
 
-function renderMap(){const W=190,H=70,GX=100,GY=28,lv={};
-  if(SC(P.start)){lv[P.start]=0;const qq=[P.start];while(qq.length){const id=qq.shift();edgesOf(SC(id)).forEach(e=>{if(SC(e.to)&&lv[e.to]==null){lv[e.to]=lv[id]+1;qq.push(e.to)}})}}
-  const mx=Math.max(0,...Object.values(lv));const orphan=P.scenes.filter(s=>lv[s.id]==null);orphan.forEach(s=>lv[s.id]=mx+1);
+/* ---------- 分岐マップ（横に並べる／フローチャート）・拡大縮小 ---------- */
+const MAPZ=[.1,.15,.25,.33,.5,.67,.8,1,1.25,1.5,2];
+function mapSkel(){const v=$('mapV');if(v.querySelector('#mapS'))return;
+  v.innerHTML=`<div class="maptb"><div class="seg" id="mapMode"><button data-mm="h">横に並べる</button><button data-mm="flow">フローチャート</button></div>
+    <span class="mapz"><button class="sm" data-mz="-1" aria-label="縮小">−</button><button class="sm zv" data-mz="0" title="クリックで100%に戻す">100%</button><button class="sm" data-mz="1" aria-label="拡大">＋</button><button class="sm" data-mz="fit">全体を表示</button></span>
+    <span class="maphint">Ctrl（⌘）+ホイールやピンチで拡大縮小・背景をドラッグで移動</span></div><div id="mapS"></div>`;
+  const S=$('mapS');
+  v.querySelector('.maptb').addEventListener('click',e=>{const m=e.target.closest('[data-mm]'),z=e.target.closest('[data-mz]');
+    if(m){L.mapMode=m.dataset.mm;saveL();renderMap(true);return}
+    if(z){const k=z.dataset.mz;if(k==='fit')mapFit();else if(k==='0')mapZoom(1);else{const cur=mapZ(),i=MAPZ.findIndex(x=>x>=cur-1e-6);mapZoom(k==='1'?MAPZ[Math.min(MAPZ.length-1,(MAPZ[i]>cur+1e-6?i:i+1))]:MAPZ[Math.max(0,(i<0?MAPZ.length:i)-1)])}}});
+  S.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();const r=S.getBoundingClientRect();mapZoom(mapZ()*Math.exp(-e.deltaY*.0025),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+  /* ドラッグで移動・2本指で拡大縮小 */
+  const pts=new Map();let drag=null,pinch=null;
+  S.addEventListener('pointerdown',e=>{if(e.button>0)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pts.size===2){const [a,b]=[...pts.values()],r=S.getBoundingClientRect();pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:mapZ(),cx:(a.x+b.x)/2-r.left,cy:(a.y+b.y)/2-r.top};drag=null;return}
+    if(e.pointerType==='mouse'&&e.target.closest('.nd,.dn,.tm,button'))return;
+    if(e.pointerType==='mouse')e.preventDefault();drag={x:e.clientX,y:e.clientY,sl:S.scrollLeft,st:S.scrollTop,mv:false,touch:e.pointerType!=='mouse'}});
+  S.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch&&pts.size>=2){const [a,b]=[...pts.values()];mapZoom(pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d,pinch.cx,pinch.cy);return}
+    if(drag&&!drag.touch){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.mv&&Math.hypot(dx,dy)>4){drag.mv=true;S.classList.add('grab');try{S.setPointerCapture(e.pointerId)}catch(_){}}if(drag.mv){S.scrollLeft=drag.sl-dx;S.scrollTop=drag.st-dy}}});
+  const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(drag&&drag.mv){S.dataset.moved='1';setTimeout(()=>delete S.dataset.moved,0)}drag=null;S.classList.remove('grab')};
+  S.addEventListener('pointerup',up);S.addEventListener('pointercancel',up);
+  S.addEventListener('click',e=>{if(S.dataset.moved){e.stopPropagation();e.preventDefault()}},true)}
+const mapZ=()=>Math.min(2,Math.max(.1,Number(L.mapZ)||1));
+function mapApply(){const c=$('mapS')&&$('mapS').querySelector('.mapc');if(!c)return;const z=mapZ(),w=+c.dataset.w,h=+c.dataset.h;
+  c.style.transform=`scale(${z})`;c.parentElement.style.width=w*z+'px';c.parentElement.style.height=h*z+'px';const zv=$('mapV').querySelector('.zv');if(zv)zv.textContent=Math.round(z*100)+'%'}
+function mapZoom(z,cx,cy){const S=$('mapS');if(!S)return;const z0=mapZ();z=Math.min(2,Math.max(.1,z));if(Math.abs(z-z0)<1e-4)return;
+  if(cx==null){cx=S.clientWidth/2;cy=S.clientHeight/2}const px=(S.scrollLeft+cx)/z0,py=(S.scrollTop+cy)/z0;
+  L.mapZ=z;mapApply();S.scrollLeft=px*z-cx;S.scrollTop=py*z-cy;clearTimeout(mapZoom.t);mapZoom.t=setTimeout(saveL,300)}
+function mapFit(){const S=$('mapS'),c=S&&S.querySelector('.mapc');if(!c)return;const z=Math.min(1,(S.clientWidth-16)/+c.dataset.w,(S.clientHeight-16)/+c.dataset.h);L.mapZ=Math.max(.1,z);saveL();mapApply();S.scrollLeft=0;S.scrollTop=0}
+function mapLevels(){const lv={};if(SC(P.start)){lv[P.start]=0;const qq=[P.start];while(qq.length){const id=qq.shift();edgesOf(SC(id)).forEach(e=>{if(SC(e.to)&&lv[e.to]==null){lv[e.to]=lv[id]+1;qq.push(e.to)}})}}
+  const mx=Math.max(0,...Object.values(lv)),orphan=P.scenes.filter(s=>lv[s.id]==null);orphan.forEach(s=>lv[s.id]=mx+1);return {lv,mx,orphan}}
+const mapNode=(s,x,y,w)=>{const f=s.c.find(c=>c.t==='say'),end=s.c.some(c=>c.t==='end'),fd=FD(s.f);return `<div class="nd${s.id===curS?' cur':''}" data-open="${s.id}" style="left:${x}px;top:${y}px${w?`;width:${w}px`:''}">${s.id===P.start?'<span class="badge">スタート</span>':''}${end?'<span class="badge e">終了</span>':''}<small class="fdl">${fd?esc(fd.n):'未分類'}</small><b>${esc(s.n)}</b><small>${s.c.length}行・${f?esc(plain(f.x)):'セリフなし'}</small></div>`};
+const MARK='<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--tl)"/></marker></defs>';
+function mapHoriz(){const W=190,H=70,GX=100,GY=28,{lv,mx,orphan}=mapLevels();
   const cols={};P.scenes.forEach(s=>{(cols[lv[s.id]]=cols[lv[s.id]]||[]).push(s)});
   const pos={};let maxX=0,maxY=0;Object.keys(cols).forEach(l=>cols[l].forEach((s,r)=>{const x=24+l*(W+GX),y=40+r*(H+GY);pos[s.id]={x,y};maxX=Math.max(maxX,x+W);maxY=Math.max(maxY,y+H)}));
   let paths='',labels='';P.scenes.forEach(s=>{const es=edgesOf(s),a=pos[s.id];es.forEach((e,k)=>{const b=pos[e.to];if(!b)return;let d,mxp,myp;
     if(b.x>a.x){const x1=a.x+W,y1=a.y+H/2+(k-(es.length-1)/2)*12,x2=b.x,y2=b.y+H/2;d=`M${x1} ${y1}C${x1+55} ${y1},${x2-55} ${y2},${x2-4} ${y2}`;mxp=(x1+x2)/2;myp=(y1+y2)/2}
     else{const x1=a.x+W/2+(k-(es.length-1)/2)*16,y1=a.y+H,x2=b.x+W/2,y2=b.y+H,dy=Math.max(y1,y2)+44+k*14;d=`M${x1} ${y1}C${x1} ${dy},${x2} ${dy},${x2} ${y2+4}`;mxp=(x1+x2)/2;myp=dy-11;maxY=Math.max(maxY,dy)}
     paths+=`<path d="${d}" fill="none" stroke="var(--tl)" stroke-width="2" marker-end="url(#ar)"/>`;labels+=`<span class="el" style="left:${mxp}px;top:${myp}px">${esc(e.l)}</span>`})});
-  const nodes=P.scenes.map(s=>{const p=pos[s.id],f=s.c.find(c=>c.t==='say'),end=s.c.some(c=>c.t==='end'),fd=FD(s.f);return `<div class="nd${s.id===curS?' cur':''}" data-open="${s.id}" style="left:${p.x}px;top:${p.y}px">${s.id===P.start?'<span class="badge">スタート</span>':''}${end?'<span class="badge e">終了</span>':''}<small class="fdl">${fd?esc(fd.n):'未分類'}</small><b>${esc(s.n)}</b><small>${s.c.length}行・${f?esc(plain(f.x)):'セリフなし'}</small></div>`}).join('');
+  const nodes=P.scenes.map(s=>mapNode(s,pos[s.id].x,pos[s.id].y)).join('');
   const oh=orphan.length&&Object.keys(lv).length>orphan.length?`<span class="colh" style="left:${24+(mx+1)*(W+GX)}px">どこからも繋がっていないシーン</span>`:'';
-  $('mapV').innerHTML=`<div class="mapc" style="width:${maxX+40}px;height:${maxY+50}px"><svg width="${maxX+40}" height="${maxY+50}"><defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--tl)"/></marker></defs>${paths}</svg>${oh}${nodes}${labels}</div>`}
+  return {w:maxX+40,h:maxY+50,html:`<svg width="${maxX+40}" height="${maxY+50}">${MARK}${paths}</svg>${oh}${nodes}${labels}`}}
+/* フローチャート：上から下へ。章（フォルダ）ごとに列を分け、分かれ道はひし形、はじまりと終わりは丸い枠で表す */
+function mapFlow(){const W=180,H=64,GX=28,GG=90,DH=50,DW=96,ROW=H+130,TOP=110,{lv,orphan}=mapLevels(),orph=new Set(orphan.map(s=>s.id));
+  const gk=s=>orph.has(s.id)?'\u0000orph':(s.f||''),groups={};P.scenes.forEach(s=>{(groups[gk(s)]=groups[gk(s)]||[]).push(s)});
+  const fo=k=>k==='\u0000orph'?1e9:k===''?-1:P.folders.findIndex(f=>f.id===k),keys=Object.keys(groups).sort((a,b)=>fo(a)-fo(b));
+  const pos={},gi={};let x0=40,maxY=0,heads='';
+  keys.forEach(k=>{const g=groups[k],ls=[...new Set(g.map(s=>lv[s.id]))].sort((a,b)=>a-b),rows=ls.map(l=>g.filter(s=>lv[s.id]===l)),n=Math.max(...rows.map(r=>r.length)),cw=n*(W+GX)-GX;
+    rows.forEach((r,ri)=>r.forEach((s,i)=>{pos[s.id]={x:x0+cw/2+(i-(r.length-1)/2)*(W+GX)-W/2,y:TOP+ri*ROW};gi[s.id]={g:k,r:ri};maxY=Math.max(maxY,TOP+ri*ROW+H)}));
+    const fd=k==='\u0000orph'?null:FD(k);heads+=`<div class="gh${k==='\u0000orph'?' o':''}" style="left:${x0}px;width:${cw}px">${k==='\u0000orph'?'どこからも繋がっていないシーン':esc(fd?fd.n:'未分類')}</div>`;x0+=cw+GG});
+  const cw=x0-GG+120;let svg='',html='',labels='';const side={};
+  const line=(d,cls)=>svg+=`<path d="${d}" fill="none" stroke="var(--tl)" stroke-width="2"${cls==='back'?' stroke-dasharray="5 4"':''}${cls==='far'?' opacity=".45"':''} marker-end="url(#ar)"/>`;
+  const st=SC(P.start)&&pos[P.start];if(st){const x=st.x+W/2;html+=`<div class="tm" style="left:${x}px;top:${st.y-40}px">はじまり</div>`;line(`M${x} ${st.y-27}L${x} ${st.y-4}`)}
+  P.scenes.forEach(s=>{const a=pos[s.id],es=edgesOf(s).filter(e=>pos[e.to]),end=s.c.some(c=>c.t==='end'),ax=a.x+W/2,ay=a.y+H;let oy=ay;
+    if(es.length>1){const ch=s.c.some(c=>c.t==='choice'),dy=ay+24;html+=`<div class="dn" style="left:${ax}px;top:${dy+DH/2}px"><span>${ch?'選択肢':'条件分岐'}</span></div>`;line(`M${ax} ${ay}L${ax} ${dy-3}`);oy=dy+DH}
+    es.forEach((e,k)=>{const b=pos[e.to],bx=b.x+W/2,by=b.y,sx=es.length>1?ax+(k-(es.length-1)/2)*Math.min(DW/Math.max(1,es.length-1),24):ax,showL=es.length>1||e.l!=='ジャンプ',same=gi[e.to].g===gi[s.id].g;
+      if(same&&gi[e.to].r>gi[s.id].r){const m=(oy+by)/2;line(`M${sx} ${oy}C${sx} ${m},${bx} ${m},${bx} ${by-4}`);if(showL)labels+=`<span class="el" style="left:${sx+(bx-sx)*.28}px;top:${oy+(by-oy)*.32}px">${esc(e.l)}</span>`}
+      else if(!same){/* 別の章へ：上に回り込んで次の列の頭へ */const y1=oy+26,y2=by-26;line(`M${sx} ${oy}C${sx} ${y1+30},${bx} ${y2-30},${bx} ${by-4}`,lv[e.to]>lv[s.id]?'far':'back');if(showL)labels+=`<span class="el" style="left:${sx}px;top:${oy+18}px">${esc(e.l)}</span>`}
+      else{/* 同じ章で上の段や同じ段へ戻る線は、右側を回り込ませる */const n=side[e.to]=(side[e.to]||0)+1,rx=Math.max(a.x,b.x)+W+14+n*12,ty=b.y+H/2;line(`M${sx} ${oy}C${sx} ${oy+30},${rx} ${oy+30},${rx} ${(oy+ty)/2}S${rx} ${ty},${b.x+W+4} ${ty}`,'back');if(showL)labels+=`<span class="el" style="left:${rx}px;top:${(oy+ty)/2}px">${esc(e.l)}</span>`}});
+    if(end){const ex=es.length?a.x+W+46:ax,ey=es.length?a.y+H+40:ay+44;html+=`<div class="tm e" style="left:${ex}px;top:${ey}px">おわり</div>`;line(es.length?`M${a.x+W} ${a.y+H*.7}C${ex} ${a.y+H*.7},${ex} ${a.y+H*.7},${ex} ${ey-14}`:`M${ax} ${ay}L${ax} ${ey-14}`);maxY=Math.max(maxY,ey+20)}
+    maxY=Math.max(maxY,oy)});
+  const nodes=P.scenes.map(s=>mapNode(s,pos[s.id].x,pos[s.id].y,W)).join('');
+  return {w:cw,h:maxY+70,html:`<svg width="${cw}" height="${maxY+70}">${MARK}${svg}</svg>${heads}${html}${nodes}${labels}`}}
+function renderMap(reset){mapSkel();const fl=L.mapMode==='flow',S=$('mapS');
+  $('mapV').querySelectorAll('[data-mm]').forEach(b=>b.classList.toggle('on',(b.dataset.mm==='flow')===fl));
+  const sl=S.scrollLeft,stp=S.scrollTop,r=fl?mapFlow():mapHoriz();
+  S.innerHTML=`<div class="mapsz"><div class="mapc" data-w="${r.w}" data-h="${r.h}" style="width:${r.w}px;height:${r.h}px">${r.html}</div></div>`;mapApply();
+  if(reset){if(fl){const c=S.querySelector('.nd[data-open="'+P.start+'"]');S.scrollTop=0;S.scrollLeft=c?Math.max(0,(parseFloat(c.style.left)+90)*mapZ()-S.clientWidth/2):0}else{S.scrollLeft=0;S.scrollTop=0}}else{S.scrollLeft=sl;S.scrollTop=stp}}
 
 /* ---------- 左パネル ---------- */
 const imgs=()=>P.assets.filter(a=>a.role!=='audio'),auds=()=>P.assets.filter(a=>a.role==='audio');
@@ -1414,7 +1483,7 @@ $('lines').addEventListener('dragstart',e=>{const r=e.target.closest('.ln');if(!
 $('lines').addEventListener('dragover',e=>{if(dragI<0)return;e.preventDefault();document.querySelectorAll('.ln.dov').forEach(x=>x.classList.remove('dov'));const r=e.target.closest('.ln');if(r)r.classList.add('dov')});
 $('lines').addEventListener('drop',e=>{e.preventDefault();const r=e.target.closest('.ln');if(!r||dragI<0)return;let to=+r.dataset.i;const s=scene();mark();const [m]=s.c.splice(dragI,1);if(dragI<to)to--;s.c.splice(to,0,m);sel=to;dragI=-1;changed({insp:true})});
 $('lines').addEventListener('dragend',()=>{dragI=-1;document.querySelectorAll('.ln.dov').forEach(x=>x.classList.remove('dov'))});
-$('mapV').onclick=e=>{const n=e.target.closest('[data-open]');if(n)openScene(n.dataset.open)};
+$('mapV').onclick=e=>{const n=e.target.closest('[data-open]');if(n&&!($('mapS')&&$('mapS').dataset.moved))openScene(n.dataset.open)};
 
 /* 右パネル入力 */
 const val=t=>t.type==='checkbox'?t.checked:(t.type==='range'||t.type==='number'||t.dataset.n!=null)?Math.round(Number(t.value)*(Number(t.dataset.mul)||1)*1000)/1000:t.value;
