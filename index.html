@@ -241,7 +241,10 @@ body.home .app{display:none}body:not(.home) #home{display:none}
   <div class="gut l" data-g="l" title="ドラッグで幅を変更（ダブルクリックで元に戻す）"></div>
 
 <style>
-.vsw{display:flex;align-items:center;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.vsw{display:flex;align-items:center;gap:6px;margin:-8px 0 4px;padding:8px 0;flex-wrap:wrap;position:sticky;top:-16px;z-index:8;background:var(--bg)}
+@media(max-width:1180px){.vsw{top:var(--hd,53px)}}@media(min-width:1181px){.app.lay-wide .vsw{top:var(--hd,53px)}}@media(max-width:760px){.vsw{top:0}}
+.main .addbar,.main .ltb{top:calc(var(--vsh,0px) - 16px)}
+@media(max-width:1180px){.main .addbar,.main .ltb{top:calc(var(--hd,53px) + var(--vsh,0px))}}@media(min-width:1181px){.app.lay-wide .main .addbar,.app.lay-wide .main .ltb{top:calc(var(--hd,53px) + var(--vsh,0px))}}@media(max-width:760px){.main .addbar,.main .ltb{top:var(--vsh,0px)}}
 .seg{display:inline-flex;border:1px solid var(--ln);border-radius:9px;padding:2px;background:var(--pn)}
 .seg button{border:0;background:none;min-height:34px;padding:0 14px;border-radius:7px;color:var(--mut)}
 .seg button.on{background:var(--ink);color:var(--pn)}
@@ -311,7 +314,7 @@ body.home .app{display:none}body:not(.home) #home{display:none}
 .nd .badge.e{left:auto;right:10px;background:var(--ink);color:var(--pn)}
 .el{position:absolute;transform:translate(-50%,-50%);font-size:11px;padding:1px 7px;border-radius:99px;background:var(--pn);border:1px solid var(--tl);color:var(--tl);white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis}
 .colh{position:absolute;top:8px;font-size:11px;color:var(--mut)}
-#listV{background:var(--pn);border:1px solid var(--ln);border-radius:12px;overflow:hidden}
+#listV{background:var(--pn);border:1px solid var(--ln);border-radius:12px;overflow:clip}
 .ltb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px;border-bottom:1px solid var(--ln);position:sticky;top:0;background:var(--pn);z-index:2}
 .ltb input,.ltb select{font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink);min-width:0}
 .ltb #lq,.ltb #lrep{flex:1 1 140px}
@@ -1138,6 +1141,7 @@ function renderPreview(){if(!curId)return;pvSide();if(pv)pv.destroy();pv=VNEngin
   if(tt){pv.previewTitle();$('pvinfo').textContent=ADV()?'タイトル画面のプレビュー。重ねた画像や（座標配置オンなら）文字・ボタンをドラッグで動かせます':'タイトル画面のプレビュー（台本の行を選ぶと元の表示に戻ります）';return}
   pv.seek(curS,sel,inherit(curS));const c=cmd();$('pvinfo').textContent=c?`${sel+1}行目「${T[c.t][0]}」の時点の画面`:'行を選ぶと、その時点の画面が表示されます'}
 
+(function(){const v=document.querySelector('.vsw');if(!v||!window.ResizeObserver)return;new ResizeObserver(()=>{document.documentElement.style.setProperty('--vsh',(v.offsetHeight||0)+'px')}).observe(v)})();
 /* ---------- セリフ一覧（まとめて修正） ---------- */
 const LQ={q:'',who:'*',scope:'all',rep:'',lim:300};
 function listRows(){const out=[],q=LQ.q;P.scenes.forEach(s=>{if(LQ.scope!=='all'&&(LQ.scope==='__none'?FD(s.f):s.f!==LQ.scope))return;s.c.forEach((c,i)=>{if(c.t!=='say')return;if(LQ.who!=='*'&&(c.c||'')!==LQ.who)return;if(q&&!String(c.x||'').includes(q))return;out.push({s,i,c})})});return out}
