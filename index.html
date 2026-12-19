@@ -319,17 +319,17 @@ body.home .app{display:none}body:not(.home) #home{display:none}
 .ltb .lcnt{font-size:12px;color:var(--mut);margin-left:auto;white-space:nowrap}
 .lsh{display:flex;gap:6px;align-items:baseline;padding:10px 12px 4px;font-size:13px;font-weight:600;cursor:pointer;border-top:1px solid var(--ln)}
 .lsh:first-child{border-top:0}.lsh small{color:var(--mut);font-weight:400}.lsh:hover b{text-decoration:underline}
-.lr{display:grid;grid-template-columns:34px 86px 1fr 28px;gap:6px;align-items:start;padding:3px 10px 3px 12px}
+.lr{display:grid;grid-template-columns:34px 86px 1fr 28px 28px;gap:6px;align-items:start;padding:3px 10px 3px 12px}
 .lr .no{font-size:11px;color:var(--mut);padding-top:7px;text-align:right}
 .lr .who{font-size:12px;font-weight:600;padding-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lr .who.nar{color:var(--mut);font-weight:400}
 .lr textarea{font:inherit;font-size:14px;line-height:1.6;width:100%;resize:none;border:1px solid transparent;border-radius:6px;padding:4px 6px;background:transparent;color:var(--ink);field-sizing:content;min-height:30px;overflow:hidden}
 .lr textarea:hover{border-color:var(--ln)}.lr textarea:focus{border-color:var(--tl);background:var(--bg);outline:none}
 .lr textarea.ed{background:var(--pk)}
-.lr .go{border:0;background:none;color:var(--mut);cursor:pointer;padding-top:6px;font-size:14px}.lr .go:hover{color:var(--tl)}
+.lr .go,.lr .del{border:0;background:none;color:var(--mut);cursor:pointer;padding-top:6px;font-size:14px}.lr .go:hover{color:var(--tl)}.lr .del:hover{color:var(--acc)}
 .lmore{display:block;margin:10px auto 14px}
 .lempty{padding:28px;text-align:center;color:var(--mut);font-size:13px}
-@media (max-width:760px){.lr{grid-template-columns:1fr 28px;gap:2px 4px}.lr .no{display:none}.lr .who{grid-column:1/2;padding-top:4px}.lr .go{grid-row:1;grid-column:2}.lr textarea{grid-column:1/3;font-size:16px}}
+@media (max-width:760px){.lr{grid-template-columns:1fr 32px 32px;gap:2px 4px}.lr .no{display:none}.lr .who{grid-column:1/2;padding-top:4px}.lr .go{grid-row:1;grid-column:2}.lr .del{grid-row:1;grid-column:3}.lr textarea{grid-column:1/4;font-size:16px}}
 </style>
   <main class="main">
     <div class="vsw">
@@ -1156,7 +1156,11 @@ function listSkel(){const v=$('listV');if(v.dataset.ok)return;v.dataset.ok=1;
   const B=$('lbody');
   B.addEventListener('input',e=>{const t=e.target.closest('textarea');if(!t)return;const s=SC(t.dataset.s),c=s&&s.c[+t.dataset.i];if(!c||c.t!=='say')return;mark();c.x=t.value;t.classList.add('ed');if(!CSS.supports('field-sizing','content')){t.style.height='auto';t.style.height=t.scrollHeight+'px'}save()});
   B.addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'&&e.key==='Escape')e.target.blur()});
-  B.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){openScene(g.dataset.go,+g.dataset.i);const r=document.querySelector('.ln.on');if(r)r.scrollIntoView({block:'center'});return}
+  B.addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){const s=SC(d.dataset.del),i=+d.dataset.i,c=s&&s.c[i];if(!c||c.t!=='say')return;
+      lastMark=0;mark();s.c.splice(i,1);lastMark=0;if(s.id===curS&&sel>=i)sel=Math.max(s.c.length?0:-1,sel-1);save();
+      const y=$('listV').getBoundingClientRect().top,sc=document.querySelector('.main').scrollTop,wy=window.scrollY;renderList();document.querySelector('.main').scrollTop=sc;window.scrollTo(0,wy);
+      status('セリフを1行削除しました（「元に戻す」で取り消せます）');return}
+    const g=e.target.closest('[data-go]');if(g){openScene(g.dataset.go,+g.dataset.i);const r=document.querySelector('.ln.on');if(r)r.scrollIntoView({block:'center'});return}
     const h=e.target.closest('[data-sc]');if(h){openScene(h.dataset.sc,0);return}
     if(e.target.closest('#lmore')){LQ.lim+=300;renderList()}})}
 function renderList(){listSkel();
@@ -1170,7 +1174,7 @@ function renderList(){listSkel();
   if(!rows.length){$('lbody').innerHTML=`<div class="lempty">${LQ.q?'一致するセリフはありません':'セリフがありません'}</div>`;return}
   let h='',last=null;rows.slice(0,LQ.lim).forEach(r=>{if(r.s!==last){last=r.s;const f=FD(r.s.f);h+=`<div class="lsh" data-sc="${r.s.id}" title="台本で開く"><small>${f?esc(f.n):'未分類'}</small><b>${esc(r.s.n)}</b></div>`}
     const ch=r.c.c?CH(r.c.c):null;
-    h+=`<div class="lr"><span class="no">${r.i+1}</span><span class="who${ch?'':' nar'}"${ch&&ch.col?` style="color:${esc(ch.col)}"`:''}>${ch?esc(ch.n):'ナレーション'}</span><textarea rows="1" data-s="${r.s.id}" data-i="${r.i}" spellcheck="false">${esc(r.c.x)}</textarea><button class="go" data-go="${r.s.id}" data-i="${r.i}" title="台本でこの行を開く">→</button></div>`});
+    h+=`<div class="lr"><span class="no">${r.i+1}</span><span class="who${ch?'':' nar'}"${ch&&ch.col?` style="color:${esc(ch.col)}"`:''}>${ch?esc(ch.n):'ナレーション'}</span><textarea rows="1" data-s="${r.s.id}" data-i="${r.i}" spellcheck="false">${esc(r.c.x)}</textarea><button class="go" data-go="${r.s.id}" data-i="${r.i}" title="台本でこの行を開く">→</button><button class="del" data-del="${r.s.id}" data-i="${r.i}" title="このセリフを削除" aria-label="このセリフを削除">✕</button></div>`});
   if(rows.length>LQ.lim)h+=`<button class="sm lmore" id="lmore">さらに表示（残り${rows.length-LQ.lim}行）</button>`;
   $('lbody').innerHTML=h;
   if(!CSS.supports('field-sizing','content'))$('lbody').querySelectorAll('textarea').forEach(t=>{t.style.height=t.scrollHeight+'px'})}
