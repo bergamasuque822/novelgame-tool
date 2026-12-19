@@ -208,6 +208,9 @@ body.home .app{display:none}body:not(.home) #home{display:none}
 .th .im{aspect-ratio:16/10;background:repeating-conic-gradient(var(--ln) 0 25%,transparent 0 50%) 0 0/14px 14px;display:flex;align-items:center;justify-content:center}
 .th .im img{max-width:100%;max-height:100%;object-fit:contain;display:block}
 .th input{width:100%;border:0;border-top:1px solid var(--ln);padding:5px 6px;font-size:12px;background:var(--pn)}
+.th .acat{width:100%;border:0;border-top:1px solid var(--ln);padding:3px 4px;font-size:11px;background:var(--pn);color:var(--mut)}
+.aud .acat{font-size:11px;padding:3px;border:1px solid var(--ln);border-radius:6px;background:var(--pn);color:var(--mut);max-width:76px}
+.ali .acat{font-size:10px;padding:1px 2px;border:0;background:var(--pn);color:var(--mut);width:58px;flex:none;display:none}.ali:hover .acat,.ali:focus-within .acat{display:block}@media(hover:none){.ali .acat{display:block}}
 .th .x{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:12px;line-height:1}
 .aud{display:flex;align-items:center;gap:6px;padding:6px;border:1px solid var(--ln);border-radius:8px;margin-bottom:6px}
 .aud input{flex:1;border:0;background:transparent;padding:4px;font-size:13px}
@@ -1045,10 +1048,10 @@ applyL();
 
 /* ---------- 元に戻す / 自動保存 ---------- */
 let hist=[],fut=[],lastMark=0;
-const snap=()=>JSON.stringify({...P,assets:undefined});
+const snap=()=>JSON.stringify({...P,assets:undefined,_am:P.assets.map(a=>[a.id,a.name,a.cat||''])});
 function mark(){const n=Date.now();if(n-lastMark>700){hist.push(snap());if(hist.length>80)hist.shift();fut=[]}lastMark=n;updUndo()}
 function updUndo(){$('undo').disabled=!hist.length;$('redo').disabled=!fut.length}
-function restore(j){const o=JSON.parse(j);o.assets=P.assets;P=normalize(o);if(!SC(curS))curS=P.start;if(sel>=scene().c.length)sel=scene().c.length-1;selSc.forEach(id=>{if(!SC(id))selSc.delete(id)});renderAll();save()}
+function restore(j){const o=JSON.parse(j);if(o._am){const m=new Map(o._am.map(x=>[x[0],x]));P.assets.forEach(a=>{const x=m.get(a.id);if(x){a.name=x[1];if(x[2])a.cat=x[2];else delete a.cat}})}delete o._am;o.assets=P.assets;P=normalize(o);if(!SC(curS))curS=P.start;if(sel>=scene().c.length)sel=scene().c.length-1;selSc.forEach(id=>{if(!SC(id))selSc.delete(id)});renderAll();save()}
 function undo(){if(!hist.length)return status('これ以上戻せません');fut.push(snap());restore(hist.pop());lastMark=0;updUndo()}
 function redo(){if(!fut.length)return;hist.push(snap());restore(fut.pop());lastMark=0;updUndo()}
 let saveT;function save(){if(!curId)return;clearTimeout(saveT);$('saved').textContent='編集中…';saveT=setTimeout(flush,600)}
@@ -1264,6 +1267,14 @@ function renderMap(reset){mapSkel();const fl=L.mapMode==='flow',S=$('mapS');
 
 /* ---------- 左パネル ---------- */
 const imgs=()=>P.assets.filter(a=>a.role!=='audio'),auds=()=>P.assets.filter(a=>a.role==='audio');
+/* 素材の分類：[キー, role, 分類, 見出し, ヒント] */
+const ASEC=[['bg','bg','','背景画像','PNG / JPEG（16:9 推奨）'],['sp','img','sp','立ち絵','透過PNGがおすすめ'],['img','img','img','その他の画像','透過PNG / JPEG'],['bgm','audio','bgm','BGM','MP3 / OGG / WAV'],['se','audio','se','効果音','MP3 / OGG / WAV'],['amb','audio','amb','環境音','MP3 / OGG / WAV']];
+const ACATS={img:['sp','img'],audio:['bgm','se','amb']};
+function acatMap(){const use={};const put=(id,k)=>{if(id&&!use[id])use[id]=k};P.characters.forEach(c=>c.sp.forEach(x=>put(x.a,'sp')));
+  P.scenes.forEach(s=>s.c.forEach(c=>{if(c.t==='bgm')put(c.a,'bgm')}));P.scenes.forEach(s=>s.c.forEach(c=>{if(c.t==='amb')put(c.a,'amb')}));P.scenes.forEach(s=>s.c.forEach(c=>{if(c.t==='se')put(c.a,'se')}));
+  return a=>{const ok=ACATS[a.role];if(!ok)return '';if(ok.includes(a.cat))return a.cat;if(use[a.id]&&ok.includes(use[a.id]))return use[a.id];
+    if(a.role==='img')return 'img';const n=a.name||'';return /bgm|曲|テーマ|theme|music/i.test(n)?'bgm':/環境|雨|風|波|ざわ|amb/i.test(n)?'amb':'se'}}
+function catSel(a,K,cm){const ok=ACATS[a.role];if(!ok)return '';const cur=cm(a);return `<select class="acat" data-acat="${a.id}" title="分類を変える" aria-label="分類">${ok.map(c=>{const k=ASEC.find(x=>x[2]===c);return `<option value="${c}"${c===cur?' selected':''}>${k[3]}</option>`}).join('')}</select>`}
 /* 画面に並べる画像は、長い data: 文字列ではなく短い blob: アドレスで表示する（一覧の描き直しが軽くなる） */
 const UC={};function U(a){if(!a||!a.data)return '';const d=a.data,k=asig(a),c=UC[a.id];if(c&&c.k===k)return c.u;
   let u=d;try{const m=/^data:([^;,]*)(;base64)?,/.exec(d);if(m){const body=d.slice(m[0].length);let bin;if(m[2]){const s2=atob(body);bin=new Uint8Array(s2.length);for(let i=0;i<s2.length;i++)bin[i]=s2.charCodeAt(i)}else bin=new TextEncoder().encode(decodeURIComponent(body));u=URL.createObjectURL(new Blob([bin],{type:m[1]||'application/octet-stream'}))}}catch(e){u=d}
@@ -1361,13 +1372,13 @@ function renderPanel(){const p=$('panel');if(!curId)return;
       <label class="fld"><span>開始時の値</span>${f.ty==='bool'?`<select data-fl="${f.id}" data-k="v" data-n>${opt(0,'OFF',f.v)}${opt(1,'ON',f.v)}</select>`:`<input type="number" data-fl="${f.id}" data-k="v" value="${esc(f.v)}">`}</label></div>
       <label class="fld"><span>メモ</span><input type="text" data-fl="${f.id}" data-k="d" value="${esc(f.d||'')}" placeholder="何を記録するフラグか"></label>
       <div class="fld" style="margin:0"><span>使用箇所（${u.length}）<button class="sm dng" data-act="delFlag" data-id="${f.id}" style="min-height:26px">削除</button></span><div class="uses">${u.map(x=>`<button data-act="gotoLine" data-s="${x.s}" data-i="${x.i}">${esc(x.n)} ${x.i+1}行目</button>`).join('')||'<span style="font-size:12px">まだ使われていません</span>'}</div></div></div>`}).join('')}
-  else if(tab==='assets'){const AL=L.as||(L.as={bg:true,img:true,audio:true}),list=L.asView==='list';const sec=(role,lab,acc,hint)=>{const all=P.assets.filter(a=>a.role===role),items=all.filter(a=>qhit(a.name,asQ)),o=AL[role]!==false||!!asQ.trim();
+  else if(tab==='assets'){const AL=L.as||(L.as={}),list=L.asView==='list';const cm=acatMap();const sec=(role,lab,acc,hint)=>{const K=ASEC.find(x=>x[0]===role),rr=K[1],all=P.assets.filter(a=>a.role===rr&&(!K[2]||cm(a)===K[2])),items=all.filter(a=>qhit(a.name,asQ)),o=AL[role]!==false||!!asQ.trim();
       return `<button class="sech" data-act="toggleAs" data-id="${role}" aria-expanded="${o}"><span class="car${o?' open':''}"></span><b>${lab}</b><span class="ct">${asQ.trim()?items.length+' / ':''}${all.length}件</span></button>`+(o?`<div class="secb"><label class="drop" data-drop="${role}">クリックまたはドロップで追加<span>${hint}</span><input type="file" multiple accept="${acc}" hidden data-up="${role}"></label>`+
-      (role==='audio'?(list?`<div class="alist a1">${items.map(a=>`<div class="ali"><button class="ibtn ls" data-act="listen" data-id="${a.id}" aria-label="試聴">▷</button><input type="text" data-as="${a.id}" value="${esc(a.name)}" aria-label="名前"><button class="ibtn" data-act="delAsset" data-id="${a.id}" aria-label="削除">✕</button></div>`).join('')}</div>`:items.map(a=>`<div class="aud"><button class="ibtn" data-act="listen" data-id="${a.id}" aria-label="試聴">▷</button><input type="text" data-as="${a.id}" value="${esc(a.name)}" aria-label="名前"><button class="ibtn" data-act="delAsset" data-id="${a.id}" aria-label="削除">✕</button></div>`).join(''))
-      :list?`<div class="alist">${items.map(a=>`<div class="ali"><input type="text" data-as="${a.id}" value="${esc(a.name)}" aria-label="名前"><button class="ibtn" data-act="delAsset" data-id="${a.id}" aria-label="削除">✕</button></div>`).join('')}</div>`
-      :`<div class="grid">${items.map(a=>`<div class="th"><div class="im"><img src="${U(a)}" alt=""></div><input type="text" data-as="${a.id}" value="${esc(a.name)}" aria-label="名前"><button class="x" data-act="delAsset" data-id="${a.id}" aria-label="削除">✕</button></div>`).join('')}</div>`)+'</div>':'')};
-    const allO=['bg','img','audio'].every(r=>AL[r]!==false);
-    p.innerHTML=`<div class="ph"><b>素材</b><div><div class="seg2"><button data-act="asView" data-id="grid" class="${list?'':'on'}">画像で表示</button><button data-act="asView" data-id="list" class="${list?'on':''}">名前の一覧</button></div><button class="sm" data-act="toggleAllAs">${allO?'すべて閉じる':'すべて開く'}</button></div></div><input class="inp search" type="search" data-f="asq" value="${esc(asQ)}" placeholder="素材をファイル名で検索">`+sec('bg','背景画像','image/png,image/jpeg,image/webp,image/gif','PNG / JPEG（16:9 推奨）')+sec('img','立ち絵・その他の画像','image/png,image/jpeg,image/webp,image/gif','透過PNGがおすすめ')+sec('audio','BGM・効果音・環境音','audio/*,.ogg,.oga,.opus,.mp3,.wav,.m4a,.flac','MP3 / OGG / WAV')+
+      (rr==='audio'?(list?`<div class="alist a1">${items.map(a=>`<div class="ali"><button class="ibtn ls" data-act="listen" data-id="${a.id}" aria-label="試聴">▷</button><input type="text" data-as="${a.id}" value="${esc(a.name)}" aria-label="名前">${catSel(a,K,cm)}<button class="ibtn" data-act="delAsset" data-id="${a.id}" aria-label="削除">✕</button></div>`).join('')}</div>`:items.map(a=>`<div class="aud"><button class="ibtn" data-act="listen" data-id="${a.id}" aria-label="試聴">▷</button><input type="text" data-as="${a.id}" value="${esc(a.name)}" aria-label="名前">${catSel(a,K,cm)}<button class="ibtn" data-act="delAsset" data-id="${a.id}" aria-label="削除">✕</button></div>`).join(''))
+      :list?`<div class="alist">${items.map(a=>`<div class="ali"><input type="text" data-as="${a.id}" value="${esc(a.name)}" aria-label="名前">${catSel(a,K,cm)}<button class="ibtn" data-act="delAsset" data-id="${a.id}" aria-label="削除">✕</button></div>`).join('')}</div>`
+      :`<div class="grid">${items.map(a=>`<div class="th"><div class="im"><img src="${U(a)}" alt=""></div><input type="text" data-as="${a.id}" value="${esc(a.name)}" aria-label="名前">${catSel(a,K,cm)}<button class="x" data-act="delAsset" data-id="${a.id}" aria-label="削除">✕</button></div>`).join('')}</div>`)+'</div>':'')};
+    const allO=ASEC.every(r=>AL[r[0]]!==false);
+    p.innerHTML=`<div class="ph"><b>素材</b><div><div class="seg2"><button data-act="asView" data-id="grid" class="${list?'':'on'}">画像で表示</button><button data-act="asView" data-id="list" class="${list?'on':''}">名前の一覧</button></div><button class="sm" data-act="toggleAllAs">${allO?'すべて閉じる':'すべて開く'}</button></div></div><input class="inp search" type="search" data-f="asq" value="${esc(asQ)}" placeholder="素材をファイル名で検索">`+ASEC.map(k=>sec(k[0],k[3],k[1]==='audio'?'audio/*,.ogg,.oga,.opus,.mp3,.wav,.m4a,.flac':'image/png,image/jpeg,image/webp,image/gif',k[4])).join('')+
       '<p class="hint">書き出したゲームには、使用中の素材だけが入ります。</p>'}
   else if(tab==='title'){const t=P.settings.title,PL={upper:'上',center:'中央',lower:'下'};
     p.innerHTML=`<p class="hint" style="margin-top:0">ゲームを起動したときに最初に出る画面です。変更は中央の舞台ですぐ確認できます。</p>
@@ -1527,8 +1538,8 @@ function openScene(id,line=0,push=true){if(MOB()&&document.body.classList.contai
 function gotoTarget(s,l){if(!SC(s))return status('移動先がまだ設定されていません');const k=l?SC(s).c.findIndex(c=>c.t==='label'&&c.id===l):0;openScene(s,Math.max(0,k))}
 function addScene(name,f){mark();const s={id:uid(),n:name||`シーン${P.scenes.length+1}`,f:f??(scene().f||''),c:[]};P.scenes.push(s);return s}
 const readFile=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});
-async function addFiles(files,role){let n=0,last=null;for(const f of files){const ext=(f.name.match(/\.([a-z0-9]+)$/i)||[,''])[1].toLowerCase(),AMIME={ogg:'audio/ogg',oga:'audio/ogg',opus:'audio/ogg',mp3:'audio/mpeg',wav:'audio/wav',m4a:'audio/mp4',aac:'audio/aac',flac:'audio/flac',webm:'audio/webm'},isA=f.type.startsWith('audio/')||!!AMIME[ext];if(role==='audio'?!isA:!f.type.startsWith('image/'))continue;
-  if(f.size>15e6)status(`${f.name} は大きいため、書き出したゲームが重くなります`);let dat=await readFile(f);if(isA&&AMIME[ext])dat=dat.replace(/^data:[^;,]*/,'data:'+AMIME[ext]);last={id:uid(),name:f.name.replace(/\.[^.]+$/,''),role,data:dat};P.assets.push(last);n++}
+async function addFiles(files,role){const K=ASEC.find(x=>x[0]===role);let cat;if(K&&K[0]!==K[1]){role=K[1];cat=K[2]}else if(K&&K[2])cat=K[2];let n=0,last=null;for(const f of files){const ext=(f.name.match(/\.([a-z0-9]+)$/i)||[,''])[1].toLowerCase(),AMIME={ogg:'audio/ogg',oga:'audio/ogg',opus:'audio/ogg',mp3:'audio/mpeg',wav:'audio/wav',m4a:'audio/mp4',aac:'audio/aac',flac:'audio/flac',webm:'audio/webm'},isA=f.type.startsWith('audio/')||!!AMIME[ext];if(role==='audio'?!isA:!f.type.startsWith('image/'))continue;
+  if(f.size>15e6)status(`${f.name} は大きいため、書き出したゲームが重くなります`);let dat=await readFile(f);if(isA&&AMIME[ext])dat=dat.replace(/^data:[^;,]*/,'data:'+AMIME[ext]);last={id:uid(),name:f.name.replace(/\.[^.]+$/,''),role,data:dat};if(cat)last.cat=cat;P.assets.push(last);n++}
   if(!n)status('対応していない形式です');save();return last}
 function delScenes(ids){const keep=P.scenes.filter(s=>!ids.includes(s.id));if(!keep.length){status('すべてのシーンは削除できません');return false}
   mark();P.scenes=keep;ids.forEach(id=>selSc.delete(id));if(!SC(P.start))P.start=P.scenes[0].id;navHist=navHist.filter(h=>SC(h.s));if(!SC(curS)){curS=P.scenes[0].id;sel=scene().c.length?0:-1}return true}
@@ -1607,9 +1618,10 @@ $('panel').addEventListener('input',e=>{const t=e.target;if(t.type==='file')retu
   else if(t.dataset.f==='start'){mark();P.start=v;changed()}});
 /* テキストエリアは入力し終わったときに表示を整える */
 $('panel').addEventListener('change',e=>{const t=e.target;if(t.tagName==='TEXTAREA'&&RERENDER.includes(t.dataset.s))renderPanel()});
+$('panel').addEventListener('change',e=>{const t=e.target;if(!t.dataset.acat)return;const a=AS(t.dataset.acat);if(!a)return;lastMark=0;mark();lastMark=0;a.cat=t.value;save();renderPanel();const K=ASEC.find(x=>x[1]===a.role&&x[2]===a.cat);status(`「${a.name}」を「${K?K[3]:''}」に移しました`)});
 $('panel').addEventListener('change',async e=>{const t=e.target;if(t.type!=='file'||!t.files.length)return;
   if(t.dataset.up){await addFiles(t.files,t.dataset.up);renderPanel();renderInsp();status('素材を追加しました')}
-  else if(t.dataset.upsp){const a=await addFiles(t.files,'img');if(a){mark();const c=CH(t.dataset.ch),s=c&&c.sp.find(x=>x.id===t.dataset.upsp);if(s){s.a=a.id;if(s.l.startsWith('表情'))s.l=a.name}}changed({panel:true})}
+  else if(t.dataset.upsp){const a=await addFiles(t.files,'sp');if(a){mark();const c=CH(t.dataset.ch),s=c&&c.sp.find(x=>x.id===t.dataset.upsp);if(s){s.a=a.id;if(s.l.startsWith('表情'))s.l=a.name}}changed({panel:true})}
   t.value=''});
 ['dragover','dragleave','drop'].forEach(ev=>$('panel').addEventListener(ev,async e=>{const d=e.target.closest('[data-drop]');if(!d||!e.dataTransfer.types.includes('Files'))return;e.preventDefault();d.classList.toggle('over',ev==='dragover');
   if(ev==='drop'&&e.dataTransfer.files.length){await addFiles(e.dataTransfer.files,d.dataset.drop);renderPanel();renderInsp();status('素材を追加しました')}}));
@@ -1638,7 +1650,7 @@ $('panel').addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
   if(a==='renSc'){e.stopPropagation();renameInline(b.closest('[data-sc]'),id);return}
   if(a==='toggleAs'){const AL=L.as;AL[id]=AL[id]===false;saveL();renderPanel();return}
-  if(a==='toggleAllAs'){const AL=L.as,all=['bg','img','audio'].every(r=>AL[r]!==false);['bg','img','audio'].forEach(r=>AL[r]=!all);saveL();renderPanel();return}
+  if(a==='toggleAllAs'){const AL=L.as,all=ASEC.every(r=>AL[r[0]]!==false);ASEC.forEach(r=>AL[r[0]]=!all);saveL();renderPanel();return}
   if(a==='asView'){L.asView=id;saveL();renderPanel();return}
   if(a==='pkView'){L.asView=id;saveL();renderPanel();renderInsp();return}
   if(a==='playTitle'){openPlay(null,true);return}
