@@ -1156,9 +1156,9 @@ function listCount(rows){const q=LQ.q;if(!q)return rows.length+'行';let n=0;row
 function listSkel(){const v=$('listV');if(v.dataset.ok)return;v.dataset.ok=1;
   v.innerHTML=`<div class="ltb"><div class="lrow"><input id="lq" type="search" placeholder="セリフを検索"><select id="lwho" title="話者で絞り込む"></select><select id="lscope" title="ファイルで絞り込む"></select></div>
   <div class="lrow"><input id="lrep" placeholder="置き換え後の文字（空なら削除）"><button class="sm" id="lrepb" title="検索欄の文字を、表示中の行すべてで置き換えます">表示中をすべて置換</button><span class="lcnt" id="lcnt"></span></div></div><div id="lbody"></div>`;
-  let qt;$('lq').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{LQ.q=e.target.value;LQ.lim=300;renderList()},200)};
-  $('lwho').onchange=e=>{LQ.who=e.target.value;LQ.lim=300;renderList()};
-  $('lscope').onchange=e=>{LQ.scope=e.target.value;LQ.lim=300;renderList()};
+  let qt;$('lq').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{LQ.q=e.target.value;LQ.lim=300;renderList();listTop()},200)};
+  $('lwho').onchange=e=>{LQ.who=e.target.value;LQ.lim=300;renderList();listTop()};
+  $('lscope').onchange=e=>{LQ.scope=e.target.value;LQ.lim=300;renderList();listTop()};
   $('lrep').oninput=e=>{LQ.rep=e.target.value};
   $('lrepb').onclick=()=>{const q=LQ.q;if(!q){status('検索欄に、置き換える前の文字を入れてください');$('lq').focus();return}
     const rows=listRows();let n=0;rows.forEach(r=>{n+=String(r.c.x).split(q).length-1});if(!n)return status('一致する文字がありません');
@@ -1174,6 +1174,8 @@ function listSkel(){const v=$('listV');if(v.dataset.ok)return;v.dataset.ok=1;
     const g=e.target.closest('[data-go]');if(g){openScene(g.dataset.go,+g.dataset.i);const r=document.querySelector('.ln.on');if(r)r.scrollIntoView({block:'center'});return}
     const h=e.target.closest('[data-sc]');if(h){openScene(h.dataset.sc,0);return}
     if(e.target.closest('#lmore')){LQ.lim+=300;renderList()}})}
+function listTop(){const m=document.querySelector('.main'),v=document.querySelector('.vsw'),L=$('listV');m.scrollTop=0;
+  const t=L.getBoundingClientRect().top+window.scrollY-Math.max(0,parseFloat(getComputedStyle(v).top)||0)-v.offsetHeight-4;if(window.scrollY>t)window.scrollTo(0,Math.max(0,t));keepPos()}
 function renderList(){listSkel();
   const used=new Set();P.scenes.forEach(s=>s.c.forEach(c=>{if(c.t==='say')used.add(c.c||'')}));
   const opts=[['*','すべての話者']].concat(used.has('')?[['','ナレーション']]:[]).concat(P.characters.filter(c=>used.has(c.id)).map(c=>[c.id,c.n]));
